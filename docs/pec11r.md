@@ -62,14 +62,15 @@ Nessuna modifica:
 
 ## Meccanica
 
-- Foro lid **7,5 mm** per la boccola M7 × 0,5; dado dal lato interno.
-- Boccola lunga 5 mm: sporge ~2 mm; la svasatura **Ø8,6 × 4,7** del mozzo PETG la accoglie.
-- Albero 15 mm: entra nel foro D da 6,1 mm; il grano M3 va serrato a **~6,5 mm dal fondo**
-  (sul perno, non sul cannotto).
-- Lascia **1,5 mm** tra bordo manopola e lid. Premendo, il perno scende di 0,5 mm e il click
-  arriva; la calotta TPU (recesso 3,9 mm) tocca il piano PETG e trasmette la forza.
-- Il corpo del PEC11R è Ø12,5 mm, più piccolo del modulo KY-040: il LED a 8,5 mm dal centro
-  resta fuori dal corpo e dentro la cavità della manopola.
+- Foro del tubo **Ø7,2 mm** per la boccola M7 × 0,5; dado dal lato interno del tubo.
+- L'encoder entra **dal lato coperchio** nel tubo Ø22: corpo dentro il tubo, cannotto attraverso
+  il fondo, perno rivolto verso il pozzetto.
+- La manopola ha foro **Ø8 mm** (non 6,1): sul perno D da 6 mm serve una **boccola 8→6** oppure
+  un'alesatura a 6 mm. Non è previsto un grano: il fissaggio è a pressione/incollaggio.
+- Lascia **1,5 mm** tra il mozzo della manopola e il fondo del pozzetto. Premendo, il perno
+  scende di 0,5 mm e il click arriva.
+- Il LED sta a **16,5 mm** dal centro dell'encoder, nel foro Ø5,6 del fondo del pozzetto:
+  illumina il mozzo PETG translucido dal basso.
 
 ## Collaudo
 

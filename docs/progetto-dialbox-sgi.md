@@ -1,6 +1,6 @@
 # Dial box SGI su ESP32 — 8 encoder PEC11R → RS-232
 
-**Stato:** progetto v0.1 (schema + firmware + guscio 3D, da validare su hardware)
+**Stato:** rev D (schema + firmware + guscio 3D dal 3MF, da validare su hardware)
 **Data:** 2026-12-07
 
 > Guscio stampabile: [enclosure/README.md](../enclosure/README.md) · Montaggio e collaudo:
@@ -155,9 +155,10 @@ Serial1 dedicata al MAX3232.
   nessun bisogno di 16 interrupt.
 - I pulsanti sono letti da `PINA`, attivi bassi.
 - Il MAX3232 va alimentato a **5 V** (livelli TTL del Mega).
-- Il guscio verticale 182 × 305 × 110 mm è lo stesso per ESP32 e Mega (il Mega ci sta in profondità).
-- **PEC11R**: stesso foro lid da 7,5 mm, boccola M7 × 0,5 e dado in dotazione; manopola e quota
-  di 1,5 mm invariate (vedi [pec11r.md](pec11r.md)).
+- Il guscio 108 × 180 × 33 mm è pensato per ESP32/PCB custom; la **Mega 2560** richiede un case
+  esterno collegato dall'apertura laterale.
+- **PEC11R**: foro del tubo da 7,2 mm, boccola M7 × 0,5 e dado in dotazione; quota di 1,5 mm
+  tra mozzo e fondo del pozzetto (vedi [pec11r.md](pec11r.md)).
 
 ---
 
@@ -409,29 +410,29 @@ stampato in casa).
 
 ## 10. Meccanica e guscio 3D
 
-Il guscio riproduce la foto di riferimento: pannello **verticale 2 colonne × 4 righe**, manopole
-Ø50 con passo 104 mm tra le colonne e 56 mm tra le righe, area inferiore libera per l’elettronica.
-File e istruzioni: [enclosure/README.md](../enclosure/README.md).
+Il guscio riproduce la foto di riferimento: **2 colonne × 4 righe incassate** in una scatola
+bassa, con pozzetto manopole protetto dal bordo e aperture laterali da 10 mm. Il modello è
+ricavato dal 3MF `SGI-DialBox-10mm-aperture-laterali`; file e istruzioni:
+[enclosure/README.md](../enclosure/README.md).
 
 | Parte | Dimensioni (mm) | Note |
 |---|---|---|
-| panel_upper | 182 × 119 × 4 | 4 encoder, 4 LED, 2 viti |
-| panel_lower | 182 × 186 × 4 | 4 encoder, 4 LED, 2 viti |
-| case_upper | 182 × 110 × 119 | guscio aperto sul frontale |
-| case_lower | 182 × 110 × 186 | DE-9, USB, prese d’aria |
-| stand | 182 × 150 × 8 | base con risalto di centraggio |
-| knob_petg | Ø44 + lente Ø30 × 15 | PETG translucido, light guide |
-| knob_tpu | Ø50 / 30 × 12 | TPU 95A, anello che si tocca |
+| shell | 108 × 180 × 33 | 8 tubi encoder, pozzetto manopole, aperture laterali 19 × 10 |
+| cap | 108 × 180 × 4,8 | piastra 2,4 + bordo 2,4, 4 fori M3 |
+| knob_boss | Ø20 × 7 | PETG translucido, light guide, foro Ø8 |
+| knob_grip | Ø40 × 10 | TPU 95A, anello zigrinato che si tocca |
 
-- Pannelli e case sono divisi a metà altezza (z = 186) per stare su un piatto 220 mm; si
-  incollano e i pannelli si avvitano al case con 4 viti M3.
-- Gli encoder si fissano **ai pannelli** (cannotto M7 × 0,5, dado interno); il perno resta
-  verso l’esterno. La manopola sta 1,5 mm davanti al pannello per il click.
-- Il LED WS2812B è incollato sull’incavo Ø5,8 del pannello, sotto la lente PETG; l’anello TPU
-  resta opaco e la luce esce dal centro.
-- ESP32 ultra-compatta o Mega 2560 sul fondo del case; DE-9 e USB sul retro.
-- Prima di stampare il guscio completo, stampare `fit_test.stl` e verificare le tolleranze.
-- STL in coordinate di assieme: in slicer ruotare i pezzi per appoggiare la faccia giusta.
+- Passo colonne **60 mm**, passo righe **43 mm**; manopola Ø40 → 20 mm tra le colonne,
+  3 mm tra le righe. Le manopole stanno nel pozzetto e sporgono 7,4 mm dal bordo.
+- Gli encoder si infilano **dal fondo** nei tubi: cannotto M7 × 0,5 attraverso il foro Ø7,2,
+  dado interno; il perno resta nel pozzetto, verso l’alto.
+- Il LED WS2812B sta in un foro Ø5,6 a **16,5 mm** dal centro dell’encoder, sotto la manopola.
+- Il coperchio chiude i 4 boss angolari con viti M3 × 10 autofilettanti (pilota Ø2,6).
+- Dietro i tubi restano **9,8 mm**: ESP32-WROOM nudo o PCB custom; la Mega 2560 va in un case
+  esterno. Il DE-9 è un adattatore esterno collegato da un’apertura laterale.
+- La manopola del 3MF è un pezzo unico, divisa a z = 10 mm in mozzo (PETG) e anello (TPU).
+  Il foro Ø8 richiede una boccola 8→6 mm sul perno PEC11R da 6 mm.
+- STL in coordinate di assieme: guscio 0…33, coperchio −2,4…0, manopole da 23,4.
 
 ---
 

@@ -1,34 +1,28 @@
 Section,Qty,Ref,Part,Note
-Printed parts,1,panel_upper,Upper panel,182 x 119 x 4 mm
-Printed parts,1,panel_lower,Lower panel,182 x 186 x 4 mm
-Printed parts,1,case_upper,Upper case,182 x 110 x 119 mm
-Printed parts,1,case_lower,Lower case,182 x 110 x 186 mm
-Printed parts,1,stand,Stand,182 x 150 x 8 mm
-Printed parts,8,knob_petg,PETG knob body,44 mm body + 30 mm lens
-Printed parts,8,knob_tpu,TPU knob ring,50 / 30 x 12 mm
-Printed parts,1,fit_test,Tolerance coupon,Encoder hole + M3 insert
-Hardware,8,ENC1-ENC8,Bourns PEC11R-4215F-S0024,24 detent + momentary push; 6 mm D; 15 mm; M7 x 0.5
-Hardware,8,LED1-LED8,WS2812B 5 mm through-hole,RGB chain; 5 V
-Hardware,4,M3-1,M3 x 12 countersunk screw,Panel closure
-Hardware,4,M3-2,M3 heat-set insert 4.2 x 5 mm,Panel bosses
-Hardware,8,M3-3,M3 x 4-5 grub screw,PETG knob bodies
-Hardware,4,FT,Rubber foot 10 mm,Stand
-Hardware,1,WIRE,24 AWG wire / 2.0 mm header kit,Encoder harness
-Hardware,1,FIL-PETG,Translucent PETG 250 g,Knob bodies
-Hardware,1,FIL-TPU,TPU 95A 100 g,Knob rings
-Electronics,1,U1,ESP32-DevKitC v4 (or Arduino Mega 2560),8 encoders + 8 buttons
+Printed parts,1,SHELL,shell.stl,Shell 108 x 180 x 33 mm; PETG
+Printed parts,1,CAP,cap.stl,Lower cap 108 x 180 x 4.8 mm; PETG
+Printed parts,8,KB1-KB8,knob_boss.stl,Light guide Ø20 x 7 mm; translucent PETG
+Printed parts,8,KG1-KG8,knob_grip.stl,Grip ring Ø40 x 10 mm; TPU 95A
+Hardware,8,ENC1-ENC8,PEC11R-4215F-S0024,24 detent + momentary push; 6 mm D; 15 mm; M7 x 0.5
+Hardware,8,LED1-LED8,WS2812B 5 mm,RGB chain; 5 V
+Hardware,4,M3-1,M3 × 10 pan head,Cap to corner bosses; self-tapping
+Hardware,8,S1-S8,Shaft sleeve Ø8/Ø6,Knob bore to 6 mm D-shaft
+Hardware,1,WIRE,Wire kit 2.0 mm,Encoder harness; PEC11R pin pitch 2.0 mm
+Hardware,1,FIL-PETG,Translucent PETG 200 g,Knob light guides
+Hardware,1,FIL-TPU,TPU 95A 80 g,Knob grip rings
+Electronics,1,U1,ESP32-WROOM-32 module,Bare module; Mega 2560 in external case
 Electronics,1,U2,MAX3232CPE,3.3 V RS-232 transceiver
-Electronics,1,U3,PCF8574 module,0x20 I2C button expander (ESP32)
+Electronics,1,U3,PCF8574,0x20 I2C button expander (ESP32)
 Electronics,1,U4,74AHCT125,3.3 V to 5 V level shifter (ESP32)
-Electronics,1,J1,DE-9 female panel connector,DCE
-Electronics,1,PCB1,Perfboard 50 x 35 mm,MAX3232 and passives
-Electronics,24,R1-R24,10 kOhm,A/B and SW2 pull-ups
-Electronics,21,C1-C21,100 nF ceramic,A/B filters + MAX3232 charge pump
-Electronics,2,R25-R26,4.7 kOhm,I2C pull-ups
-Electronics,1,C22,10 uF electrolytic,3V3 bulk
-Electronics,1,R27,100 Ohm,T1OUT series
-Electronics,2,R28-R29,1 kOhm,CTS/DCD series
-Electronics,1,R30,330 Ohm,WS2812 data series
-Electronics,1,C23,470 uF electrolytic,5 V LED bulk
+Electronics,1,J1,DE-9 female connector,External DCE adapter
+Electronics,1,PCB1,Perfboard 50 × 35 mm,MAX3232 and passives
+Electronics,24,R1-R24,10 kΩ,A/B and SW2 pull-ups
+Electronics,21,C1-C21,100 nF,A/B filters + MAX3232 charge pump
+Electronics,2,R25-R26,4.7 kΩ,I2C pull-ups
+Electronics,1,C22,10 µF,3V3 bulk
+Electronics,1,R27,100 Ω,T1OUT series
+Electronics,2,R28-R29,1 kΩ,CTS/DCD series
+Electronics,1,R30,330 Ω,WS2812 data series
+Electronics,1,C23,470 µF,5 V LED bulk
 Electronics,1,PSU,USB 5 V / 1.5 A power supply,
-Electronics,1,CABLE,DE-9 male-male straight cable,Not null-modem
+Electronics,1,CABLE,DE-9 straight cable,Not null-modem

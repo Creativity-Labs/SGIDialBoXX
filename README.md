@@ -4,13 +4,12 @@ Emulatore del **dial and button box Silicon Graphics**: otto encoder PEC11R-4215
 workstation SGI su **RS-232 9600 8N1** con il protocollo originale (`0x30+d` + posizione assoluta 16 bit big-endian, pulsanti `0xC0/0xE0`).
 
 Il repository contiene tutto il necessario: schema elettrico, firmware, guscio stampabile in
-3D con sorgente parametrico, BOM e tool di test del protocollo.
+3D (sorgente 3MF + STL), BOM e tool di test del protocollo.
 
-![Dial box assemblato](enclosure/renders_vertical/assembled.png)
+![Dial box assemblato](enclosure/renders/assembled.png)
 
-> **Planner online:** [Buildbook — Dial Box SGI](https://creativity-labs.github.io/buildbook/planner.html?build=dialbox-sgi)
->
-> **Download online:** [Release v0.3 — STL, BOM e schemi](https://github.com/Creativity-Labs/SGIDialBoXX/releases/tag/v0.3)
+> **Istruzioni online:** [Buildbook — Dial Box SGI](https://creativity-labs.github.io/buildbook/planner.html?build=dialbox-sgi)
+> · **STL:** [enclosure/stl](enclosure/stl/) · **BOM:** [hardware/BOM.csv](hardware/BOM.csv)
 >
 > **English summary** — An 8-dial SGI dial box emulator with 8 RGB LEDs. ESP32 (PCF8574
 > buttons) or Arduino Mega 2560 (direct buttons, Serial1), MAX3232 RS-232 with the original
@@ -25,12 +24,11 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 |---|---|
 | Schema elettrico | ✅ rev A — [schematic.svg](hardware/schematic.svg) |
 | Firmware | ✅ compila per Mega 2560 (arduino-cli) e per ESP32 (syntax check) |
-| Guscio 3D | ✅ STL 2×4 in due metà + manopole PETG/TPU + sorgente parametrico |
+| Guscio 3D | ✅ guscio 108 × 180 × 33 + coperchio + manopole PETG/TPU (sorgente 3MF) |
 | Validazione su SGI reale | ⏳ da fare — piano di test in [docs/assembly.md](docs/assembly.md) |
 
-> **v0.1** — progetto completo, verificato staticamente (schema, self-test del decoder,
-> mesh watertight). La validazione finale richiede hardware e una macchina SGI (o un
-> adattatore USB-RS232).
+> **rev D** — guscio 108 × 180 × 33 mm dal 3MF, manopole PETG/TPU, buildbook allineato.
+> La validazione finale richiede hardware e una macchina SGI (o un adattatore USB-RS232).
 
 ---
 
@@ -42,10 +40,10 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 - Due piattaforme: **ESP32** (8 encoder + PCF8574 + 8 LED) e **Mega 2560** (tutto diretto,
   Serial1, 5 V — più semplice con gli adattatori RS-232).
 - Nessun componente esotico: ESP32/Mega, MAX3232, 8 PEC11R, 8 WS2812B, passivi. **50–75 €**.
-- Disposizione **2 colonne × 4 righe verticale**, come la foto di riferimento: pannello
-  **182 × 305 mm**, case profondo 110 mm, base 182 × 150 mm.
-- Manopole Ø50 in due pezzi: **corpo/lente PETG translucido** (light guide) + **anello TPU**
-  morbido; il LED WS2812B sta sotto la lente, non sotto l’anello.
+- Disposizione **2 colonne × 4 righe incassata**, come la foto di riferimento: guscio
+  **108 × 180 × 33 mm**, pozzetto manopole protetto dal bordo e aperture laterali da 10 mm.
+- Manopole Ø40 in due pezzi: **mozzo PETG translucido** (light guide) + **anello TPU** morbido;
+  il WS2812B sta sotto la manopola, a 16,5 mm dal centro dell’encoder.
 - Tre modalità di bring-up: console encoder, generatore seriale, monitor Python.
 - Firmware senza Wi-Fi (disattivato), watchdog e LED di stato.
 
@@ -80,9 +78,9 @@ dialbox-sgi/
 │   ├── BOM.csv
 │   └── gen_schematic.py
 ├── enclosure/
-│   ├── vertical/build_vertical.py # sorgente parametrico del layout verticale
-│   ├── stl/                      # panel/case halves, stand, knob_petg, knob_tpu, fit_test
-│   ├── renders_vertical/         # render del layout 2×4 verticale
+│   ├── 3mf/                      # sorgente CAD (SGI-DialBox-10mm-aperture-laterali.3mf)
+│   ├── stl/                      # shell, cap, knob_boss, knob_grip (coordinate di assieme)
+│   ├── renders/                  # render assieme ed esploso
 │   └── README.md                 # settaggi di stampa e montaggio
 ├── firmware/dialbox_sgi/         # sketch Arduino ESP32
 └── tools/sgi_dialbox_monitor.py  # decoder + monitor del protocollo
@@ -97,7 +95,7 @@ dialbox-sgi/
 - Distinta componenti: [hardware/BOM.csv](hardware/BOM.csv)
 - Schema: [KY-040](hardware/schematic.svg) · [PEC11R](hardware/schematic_pec11r.svg) · [LED](hardware/led_chain.svg) · [anteprima PNG](hardware/renders/schematic.png)
 - Architettura: [hardware/architettura.svg](hardware/architettura.svg)
-- Versione Mega: stesso guscio (profondità 110 mm) · pin map sotto
+- Versione Mega: **case esterno** (il guscio da 33 mm non contiene una Mega) · pin map sotto
 
 Pin map (ESP32-WROOM-32, 38 pin):
 

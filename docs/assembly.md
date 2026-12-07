@@ -22,23 +22,25 @@ Materiale completo: [hardware/BOM.csv](../hardware/BOM.csv).
 
 Seguire [enclosure/README.md](../enclosure/README.md). Riassunto:
 
-| Parte | Qtà |
-|---|---|
-| `panel_upper.stl` | 1 |
-| `panel_lower.stl` | 1 |
-| `case_upper.stl` | 1 |
-| `case_lower.stl` | 1 |
-| `stand.stl` | 1 |
-| `knob_petg.stl` | 8 |
-| `knob_tpu.stl` | 8 |
-| `fit_test.stl` | 1 |
+| Parte | Qtà | Materiale |
+|---|---|---|
+| `shell.stl` | 1 | PETG |
+| `cap.stl` | 1 | PETG |
+| `knob_boss.stl` | 8 | PETG translucido |
+| `knob_grip.stl` | 8 | TPU 95A |
 
-Lo stesso case (182 × 305 × 110 mm) va bene per ESP32 e Mega 2560. Pannelli e case sono divisi
-a metà altezza per stare su un piatto 220 mm. Gli STL sono in **coordinate di assieme**: in
-slicer ruotare i pezzi per appoggiare la faccia frontale (pannelli/manopole) o il fondo (case).
+Il guscio è **108 × 180 × 33 mm**, con otto pozzetti e aperture laterali da 10 mm. Va stampato
+con il **lato coperchio sul piatto**: i tubi encoder e il pozzetto crescono verso l'alto senza
+supporti. Gli STL sono in **coordinate di assieme** (guscio 0…33, coperchio −2,4…0, manopole
+da 23,4).
 
-Stampare **prima** il provino e verificare che il cannotto M7 × 0,5 entri nel foro da 7,5 mm e
-l'inserto M3 nel foro da 4,2 mm.
+La manopola del 3MF è un pezzo unico ed è stata divisa sul gradino originale a z = 10 mm:
+`knob_boss` (mozzo Ø20, light guide) sotto e `knob_grip` (anello Ø40, presa) sopra. Il foro è
+Ø8 su un perno PEC11R da 6 mm: serve una boccola 8→6 o un'alesatura a 6 mm.
+
+Il guscio è profondo solo 33 mm e i tubi occupano i primi 23 mm: dietro restano **9,8 mm**.
+Una ESP32-DevKitC con header non entra; usare un modulo WROOM nudo o una PCB custom. La
+variante Mega 2560 richiede un case esterno.
 
 ---
 
@@ -140,8 +142,10 @@ C e SW1 a GND; A/B ai GPIO con 10 k a 3V3 (5 V sul Mega) e 100 nF a GND; SW2 al 
 (o diretto su D22…D29 sul Mega) con 10 k di pull-up. I pin sono passo 2,0 mm: saldare fili
 o usare una basetta dedicata. Dettagli e collaudo: [pec11r.md](pec11r.md).
 
-Il connettore DE-9 è **femmina** e va montato dal lato interno del pannello posteriore, con la
-flangia contro la parete. Il taglio è 17 × 9,8 mm, i fori a ±12,7 mm.
+Il connettore DE-9 è **femmina** ma in questa scatola non è avvitato al guscio: il guscio ha
+aperture laterali da 19 × 10 mm, non un taglio da DE-9. Saldare un cavo a 4 fili sulla basetta
+MAX3232, farlo uscire da una apertura laterale e terminarlo su un **adattatore DE-9 esterno**
+(DCE). Il cavo verso la SGI resta diritto, non null-modem.
 
 ### Pinout DE-9 (DCE)
 
@@ -173,21 +177,23 @@ USB 5 V ──> DevKitC (5V) ──> 3V3 ──> encoder + MAX3232
 
 ## 5. Montaggio nel guscio
 
-1. Inserire i 4 inserti M3 nei boss del frontale.
-2. Incollare `case_upper` e `case_lower` sul piano z = 186, allineando i bordi.
-3. Montare gli 8 encoder sui pannelli: cannotto M7 × 0,5 attraverso il pannello, dado dal lato
-   interno. Il perno resta verso l'esterno.
-4. Incollare gli 8 WS2812B negli incavi Ø5,8 davanti al pannello, a 8,5 mm dal centro; catena
-   5V/GND/DIN→DOUT; 470 µF sul 5 V. Sull'ESP32 aggiungere il 74AHCT125 tra GPIO12 e il primo DIN.
-5. Fissare ESP32/Mega, MAX3232 e PCF8574 sul fondo del case; DE-9 e USB sul retro.
-6. Collegare encoder, pulsanti e LED secondo le tabelle.
-7. **Prima di chiudere**, eseguire i test T1–T2 (sotto).
-8. Appoggiare i due pannelli sul frontale del case e avvitare le 4 viti M3 × 12.
-9. Infilare gli 8 corpi PETG sull'albero D lasciando **1,5 mm** dal pannello; la svasatura
-   Ø8,6 accoglie il cannotto, il grano M3 va a ~6,5 mm dal fondo (sul perno, non sul cannotto).
-   Premere gli anelli TPU sui corpi PETG.
-10. **Prova click:** premere il perno nudo con un cacciavite (deve scattare), poi con la
-    manopola montata. Se non scatta, alzare la manopola di 0,5 mm e riserrare il grano.
+1. **Encoder.** Infilare gli 8 PEC11R nei tubi dal lato coperchio: cannotto M7 × 0,5 attraverso
+   il foro Ø7,2 del fondo del tubo, dado all'interno. Il perno resta rivolto verso il pozzetto.
+2. **LED.** Infilare gli 8 WS2812B nei fori Ø5,6 a **16,5 mm** dal centro di ogni encoder,
+   cupola verso il pozzetto; catena 5V/GND/DIN→DOUT; 470 µF sul 5 V. Sull'ESP32 aggiungere il
+   74AHCT125 tra GPIO12 e il primo DIN.
+3. **Elettronica.** Fissare ESP32-WROOM (o PCB custom), PCF8574 e MAX3232 sul fondo, con uno
+   spessore massimo di **9 mm**. Il cavo RS-232 esce da una apertura laterale verso l'adattatore
+   DE-9 esterno.
+4. Collegare encoder, pulsanti e LED secondo le tabelle.
+5. **Prima di chiudere**, eseguire i test T1–T2 (sotto).
+6. **Coperchio.** Far passare il cavo, appoggiare `cap.stl` e avvitare le 4 viti M3 × 10 nei boss
+   angolari. Stringere a mano: il pilota Ø2,6 è in PETG.
+7. **Manopole.** Infilare il mozzo PETG sull'albero (foro in basso) lasciando **1,5 mm** tra mozzo
+   e fondo del pozzetto, poi incollare l'anello TPU sul mozzo. Con perno da 6 mm usare la boccola
+   8→6 (o alesare a 6 mm); non incollare sul perno prima del test.
+8. **Prova click:** premere il perno nudo con un cacciavite (deve scattare), poi con la manopola
+   montata. Se non scatta, alzare la manopola di 0,5 mm.
 
 ---
 

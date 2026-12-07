@@ -1,0 +1,33 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  protocol-selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Decoder self-test (no hardware)
+        run: python tools/sgi_dialbox_monitor.py --selftest
+
+  enclosure-stl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CAD deps
+        run: pip install -r enclosure/requirements-cad.txt
+      - name: Build STL
+        run: cd enclosure && python build_enclosure.py --stl-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dialbox-sgi-stl
+          path: enclosure/stl/*.stl

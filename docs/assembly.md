@@ -1,0 +1,205 @@
+# Montaggio e collaudo
+
+Questa guida copre la parte meccanica, il cablaggio e la messa in servizio. Per il progetto
+elettrico completo (pin map, livelli RS-232, protocollo) vedi
+[progetto-dialbox-sgi.md](progetto-dialbox-sgi.md).
+
+---
+
+## 0. Attrezzi e materiali
+
+- Saldatore a stagno, stagno, guaina termorestringente
+- Pinza tronchesina, spellafili, cacciavite PH1 e brugola 2 mm
+- Multimetro (continuità e tensione)
+- Adattatore **USB-RS232** per il collaudo senza SGI
+- Opzionale: saldatore a 200 °C con punta larga per gli inserti termici M3
+
+Materiale completo: [hardware/BOM.csv](../hardware/BOM.csv).
+
+---
+
+## 1. Stampa del guscio
+
+Seguire [enclosure/README.md](../enclosure/README.md). Riassunto:
+
+| Parte | Qtà |
+|---|---|
+| `body.stl` | 1 |
+| `lid.stl` | 1 |
+| `knob.stl` | 6 |
+| `fit_test.stl` | 1 (provino) |
+
+Stampare **prima** il provino e verificare che il bushing M7 entri nel foro da 7,5 mm e
+l'inserto M3 nel foro da 4,2 mm.
+
+---
+
+## 2. Cablaggio degli encoder
+
+Ogni KY-040 ha 5 pin: `CLK` (A), `DT` (B), `SW`, `+`, `GND`. I nomi sono serigrafati sul
+modulo; l'ordine fisico può variare tra produttori, **verificare sempre**.
+
+Schema di colore consigliato per il fascio:
+
+| Segnale | Colore | Destinazione |
+|---|---|---|
+| 3V3 | rosso | pin `+` di tutti i moduli |
+| GND | nero | pin `GND` di tutti i moduli |
+| A / CLK | bianco | GPIO della tabella |
+| B / DT | verde | GPIO della tabella |
+| SW | giallo | GPIO del pulsante |
+
+| Encoder | A | B | SW |
+|---|---|---|---|
+| ENC1 | GPIO32 | GPIO33 | GPIO21 |
+| ENC2 | GPIO25 | GPIO26 | GPIO22 |
+| ENC3 | GPIO27 | GPIO14 | GPIO23 |
+| ENC4 | GPIO13 | GPIO4  | GPIO36 |
+| ENC5 | GPIO18 | GPIO19 | GPIO39 |
+| ENC6 | GPIO34 | GPIO35 | GPIO15 |
+
+Note pratiche:
+
+- Tenere il fascio **3V3/GND** comune e portarlo ai moduli con derivazioni corte.
+- Saldare un **100 nF** tra `+` e `GND` su ogni modulo (opzionale ma consigliato).
+- Lunghezza filo ~20 cm dal modulo alla scheda; intrecciare A/B con GND se il cavo supera 30 cm.
+- GPIO34–39 sono **solo input**: nessun pull-up interno, usano i 10 k del modulo.
+
+---
+
+## 3. Scheda RS-232 (MAX3232)
+
+Montare su perfboard 50 × 35 mm:
+
+| MAX3232 | Collegamento |
+|---|---|
+| pin 11 `T1IN` | GPIO17 (UART2 TXD) |
+| pin 12 `R1OUT` | GPIO16 (UART2 RXD) |
+| pin 14 `T1OUT` | 100 Ω → DE-9 pin 3 (TD) |
+| pin 13 `R1IN` | DE-9 pin 2 (RD) |
+| pin 10 `T2IN` | 3V3 (tramite 10 k, o diretto) |
+| pin 7 `T2OUT` | 1 k → DE-9 pin 5 (CTS) e 1 k → pin 8 (DCD) |
+| pin 15 `GND` | GND |
+| pin 16 `VCC` | 3V3 |
+
+Condensatori: C1 tra 1–3, C2 tra 4–5, C3 da V+ a GND, C4 da V− a GND, C5 su VCC, C6 10 µF
+di bulk sul 3V3.
+
+> Usare la versione **MAX3232** (3,3 V) e condensatori da 0,1 µF. La versione "E" richiede 1 µF.
+
+Il connettore DE-9 è **femmina** e va montato dal lato interno del pannello posteriore, con la
+flangia contro la parete. Il taglio è 17 × 9,8 mm, i fori a ±12,7 mm.
+
+### Pinout DE-9 (DCE)
+
+| Pin | Segnale | Note |
+|---|---|---|
+| 1 | NC | |
+| 2 | RD | ingresso dal SGI (TD host) |
+| 3 | TD | uscita verso il SGI (RD host) |
+| 4 | RTS | non usato |
+| 5 | CTS | tenuto alto |
+| 6 | NC | |
+| 7 | SG | GND |
+| 8 | DCD | tenuto alto |
+| 9 | DTR | non usato |
+
+---
+
+## 4. Alimentazione
+
+```
+USB 5 V ──> DevKitC (5V) ──> 3V3 ──> encoder + MAX3232
+```
+
+- Alimentatore USB 5 V / 1 A dedicato, oppure USB del PC **solo per banco**.
+- Non alimentare contemporaneamente dal SGI e dal PC: loop di massa.
+- Consumo misurato atteso: **< 150 mA** (Wi-Fi disattivato nel firmware).
+
+---
+
+## 5. Montaggio nel guscio
+
+1. Inserire i 4 inserti M3 nei boss del corpo.
+2. Montare i 6 encoder sul coperchio: bushing dal lato esterno, dado dal lato interno, PCB tra
+   le nervature.
+3. Fissare la perfboard nella baia posteriore destra.
+4. Fissare il DE-9 dal lato interno del pannello posteriore.
+5. Appoggiare la DevKitC nella culla (USB verso il foro posteriore) e fissarla con la fascetta
+   nei due intagli del fondo.
+6. Collegare i fasci encoder alla DevKitC secondo la tabella.
+7. **Prima di chiudere**, eseguire i test T1–T2 (sotto).
+8. Chiudere il coperchio con 4 viti M3 × 12.
+9. Infilare le manopole e serrare i grani M3.
+
+---
+
+## 6. Collaudo
+
+### T1 — Encoder (senza RS-232)
+
+1. `TEST_MODE 1` in `config.h`, caricare, aprire il monitor USB a **115200**.
+2. Girare una manopola per volta.
+3. Atteso: `raw` +4 per scatto, `detent` +1; senso orario = incremento. Se invertito,
+   cambiare `DIAL_SIGN` per quel canale.
+
+### T2 — RS-232 (senza SGI)
+
+1. `TEST_MODE 2`, caricare.
+2. Collegare un adattatore USB-RS232 al DE-9 con cavo **diritto**.
+3. Lanciare:
+
+   ```bash
+   python3 tools/sgi_dialbox_monitor.py --port /dev/tty.usbserial-XXXX
+   ```
+
+4. Atteso: un report `dial 0` ogni 100 ms, con delta ±1 e posizione in rampa.
+5. Multimetro su TD-GND: circa ±5 V (mark/space).
+
+### T3 — Protocollo
+
+```bash
+python3 tools/sgi_dialbox_monitor.py --selftest
+python3 tools/sgi_dialbox_monitor.py --port /dev/tty.usbserial-XXXX --init
+```
+
+Il primo comando verifica il decoder senza hardware; il secondo invia `20 50 00 FF` e mostra i
+report iniziali e i movimenti.
+
+### T4 — SGI
+
+1. `TEST_MODE 0`, cavo diritto sulla porta seriale SGI (DE-9 o Mini-DIN-8 + adattatore).
+2. `showprods eoe.sw.optinput` → il driver deve risultare installato.
+3. System Manager → Hardware and Devices → **Serial Devices** → Add → **Dial Box**.
+4. Device: `/dev/dials`.
+5. Aprire un'applicazione con supporto dial (o il demo IRIX) e girare le manopole.
+
+### T5 — Stress
+
+- Tutte e 6 le manopole insieme per 30 s: nessun conteggio perso.
+- Tutti i pulsanti insieme: 6 eventi, nessuna raffica anomala.
+- Scollegare/ricollegare il cavo a box acceso: il flusso riparte al prossimo init.
+
+---
+
+## 7. Troubleshooting
+
+| Sintomo | Causa probabile | Rimedio |
+|---|---|---|
+| Nessun report sul monitor | TX/RX invertiti o cavo null-modem | verificare pin 2/3 e usare cavo diritto |
+| Il monitor vede solo byte `0x00`/`0xFF` | baud errato o livello RS-232 assente | 9600 8N1, misurare TD-GND |
+| Una manopola va al contrario | fase A/B invertita | `DIAL_SIGN = -1` per quel canale |
+| Salta conteggi | rimbalzi o RC insufficiente | aggiungere 100 nF sul modulo, controllare GND |
+| Pulsante sempre premuto | SW scambiato con GND | verificare il pin `SW` del modulo |
+| La SGI non vede il dial box | driver/porta non configurati | `eoe.sw.optinput`, Serial Devices → Dial Box |
+| La SGI riceve ma non si muove nulla | la SGI non invia l'init | controllare con un sniffer i byte in arrivo |
+| USB non riconosciuta | cavo solo-carica o driver | usare cavo dati, controllare `/dev/tty.usbserial-*` |
+
+---
+
+## 8. Manutenzione
+
+- Aggiornamento firmware: aprire il guscio (4 viti) e collegare la USB; in alternativa
+  prevedere un foro per la USB sul fondo (non incluso).
+- Pulizia manopole: aria compressa, senza solventi.
+- Se una manopola si allenta: serrare il grano M3; non stringere su un albero in plastica.

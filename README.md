@@ -9,6 +9,7 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 ![Dial box assemblato](enclosure/renders/assembled.png)
 
 > **Istruzioni online:** [Buildbook — Dial Box SGI](https://creativity-labs.github.io/buildbook/planner.html?build=dialbox-sgi)
+> · [assy.drkz.org](https://assy.drkz.org/planner.html?build=dialbox-sgi)
 > · **Release:** [v0.4 — STL, 3MF, BOM](https://github.com/Creativity-Labs/SGIDialBoXX/releases/tag/v0.4)
 > · **STL:** [enclosure/stl](enclosure/stl/) · **BOM:** [hardware/BOM.csv](hardware/BOM.csv)
 >
@@ -24,6 +25,7 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 | Parte | Stato |
 |---|---|
 | Schema elettrico | ✅ rev A — [schematic.svg](hardware/schematic.svg) |
+| Carrier ESP32 KiCad | ✅ rev A — schema + PCB 2 strati, ERC/DRC 0 · [hardware/kicad](hardware/kicad/) |
 | Firmware | ✅ compila per Mega 2560 (arduino-cli) e per ESP32 (syntax check) |
 | Guscio 3D | ✅ guscio 108 × 180 × 33 + coperchio + manopole PETG/TPU (sorgente 3MF) |
 | Validazione su SGI reale | ⏳ da fare — piano di test in [docs/assembly.md](docs/assembly.md) |
@@ -63,6 +65,35 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 
 ---
 
+## Carrier ESP32 — KiCad
+
+La scheda di controllo è in [hardware/kicad](hardware/kicad/): progetto **KiCad 10** con schema
+elettrico, **PCB a due strati**, librerie locali (`SGI.kicad_sym`, `SGI.pretty`) e distinta
+della carrier. ERC e DRC con controllo di parità schema/PCB: **0 errori, 0 violazioni**
+([report](hardware/kicad/VERIFICA.md)).
+
+| Schema elettrico — rev A | Layout PCB — rev A |
+|---|---|
+| [![Schema elettrico del carrier](hardware/renders/kicad_schematic.png)](hardware/kicad/SGI-Carrier.kicad_sch) | [![Layout del PCB](hardware/renders/kicad_layout.png)](hardware/kicad/SGI-Carrier.kicad_pcb) |
+
+**Vista interattiva** (zoom, pan, click sui componenti, download dei sorgenti):
+
+- [buildbook — Dial Box SGI](https://creativity-labs.github.io/buildbook/planner.html?build=dialbox-sgi) → scheda **Schematics → KiCad**
+- [assy.drkz.org](https://assy.drkz.org/planner.html?build=dialbox-sgi) → scheda **Schematics → KiCad**
+
+| Cosa | Dove |
+|---|---|
+| Progetto KiCad, simboli e footprint | [hardware/kicad/](hardware/kicad/) — `SGI-Carrier.kicad_pro/.kicad_sch/.kicad_pcb`, `SGI.kicad_sym`, `SGI.pretty/` |
+| Distinta della carrier | [carrier-BOM.csv](hardware/kicad/carrier-BOM.csv) |
+| Connettori J1…J14, note di montaggio | [hardware/kicad/README.md](hardware/kicad/README.md) |
+| Verifica ERC/DRC e prove | [hardware/kicad/VERIFICA.md](hardware/kicad/VERIFICA.md), [final-erc.txt](hardware/kicad/final-erc.txt), [final-drc.txt](hardware/kicad/final-drc.txt) |
+
+Il DB-9, il DevKitC ESP32, gli otto PEC11R e i pixel restano **fuori** dalla carrier: si
+collegano con cavetti ai connettori J1…J14. La carrier è pensata per il cablaggio ESP32 a 3,3 V;
+la variante Mega 2560 usa lo stesso schema logico ma un cablaggio diretto a 5 V.
+
+---
+
 ## Struttura del repository
 
 ```
@@ -77,7 +108,9 @@ dialbox-sgi/
 │   ├── led_chain.svg  led_chain.png      # 8× WS2812B
 │   ├── architettura.svg  architettura.png
 │   ├── BOM.csv
-│   └── gen_schematic.py
+│   ├── gen_schematic.py
+│   ├── kicad/                    # progetto KiCad 10: schema, PCB, librerie, ERC/DRC
+│   └── renders/                  # anteprime PNG (schema, LED, architettura, KiCad)
 ├── enclosure/
 │   ├── 3mf/                      # sorgente CAD (SGI-DialBox-10mm-aperture-laterali.3mf)
 │   ├── stl/                      # shell, cap, knob_boss, knob_grip (coordinate di assieme)
@@ -94,6 +127,7 @@ dialbox-sgi/
 ### 1 · Hardware
 
 - Distinta componenti: [hardware/BOM.csv](hardware/BOM.csv)
+- Carrier ESP32 (schema + PCB KiCad): [hardware/kicad/](hardware/kicad/)
 - Schema: [KY-040](hardware/schematic.svg) · [PEC11R](hardware/schematic_pec11r.svg) · [LED](hardware/led_chain.svg) · [anteprima PNG](hardware/renders/schematic.png)
 - Architettura: [hardware/architettura.svg](hardware/architettura.svg)
 - Versione Mega: **case esterno** (il guscio da 33 mm non contiene una Mega) · pin map sotto

@@ -1,4 +1,4 @@
-# Dial box SGI su ESP32 — 8 encoder KY-040 → RS-232
+# Dial box SGI su ESP32 — 8 encoder PEC11R → RS-232
 
 **Stato:** progetto v0.1 (schema + firmware + guscio 3D, da validare su hardware)
 **Data:** 2026-12-07
@@ -9,7 +9,7 @@
 ## 0. Obiettivo e assunzione
 
 Costruire una periferica che un Silicon Graphics (Indy, Indigo2, O2, Octane, …) veda come un
-**Dial Box SGI**: otto manopole con pulsante integrato (KY-040), lette da un ESP32, presentate su
+**Dial Box SGI**: otto encoder con pulsante (PEC11R; alternative: moduli KY-040), letti da un ESP32, presentati su
 una porta seriale RS-232 a **9600 8N1** con il protocollo originale SGI.
 
 > Assunzione: "simulare una periferica RS-232 per Silicon Graphics" = emulare il *dial box*
@@ -71,7 +71,7 @@ Le porte SGI arrivano a 38400 baud, ma il dial box originale gira a 9600. A 9600
 ![Architettura](../hardware/architettura.svg)
 
 ```
-8× KY-040 ──16 segnali A/B──> ESP32/Mega ──UART──> MAX3232 ──DE-9 DCE──> SGI
+8× PEC11R ──16 segnali A/B──> ESP32/Mega ──UART──> MAX3232 ──DE-9 DCE──> SGI
      └──8 pulsanti──> PCF8574 ──I2C──┘ (solo ESP32)   ▲
 8× WS2812B <──1 linea dati──────────────────────────┘
 ```
@@ -161,7 +161,7 @@ Serial1 dedicata al MAX3232.
 
 ---
 
-## 4. Encoder KY-040
+## 4. Encoder (PEC11R / KY-040)
 
 ### 4.1 Elettrico
 
@@ -197,7 +197,7 @@ ottici/magnetici: l'elettronica e il firmware non cambiano.
 
 ### 4.5 Variante PEC11R
 
-In alternativa ai moduli KY-040 si possono usare encoder nudi **Bourns PEC11R-4215F-S0024**:
+Il build attuale usa encoder nudi **Bourns PEC11R-4215F-S0024** (i moduli KY-040 sono l’alternativa):
 24 detent, pulsante momentaneo (corsa 0,5 mm, ~6 N), albero 6 mm D da 15 mm, boccola M7 × 0,5.
 Sono passivi: A/B/C + SW1/SW2; C e SW1 a GND, A/B ai GPIO, SW2 al PCF8574 (o diretto sul Mega),
 con pull-up 10 k e 100 nF su A/B. Il firmware non cambia (`EDGES_PER_DETENT 4` → 24 conteggi/giro).
@@ -396,7 +396,7 @@ stampato in casa).
 
 | Voce | Costo |
 |---|---|
-| 8× KY-040 | 11–16 € |
+| 8× PEC11R | 20–28 € |
 | ESP32-DevKitC | 6–10 € |
 | PCF8574 + pull-up (solo ESP32) | 1–3 € |
 | 8× WS2812B + 74AHCT125 | 4–7 € |

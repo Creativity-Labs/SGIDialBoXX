@@ -104,7 +104,7 @@ def case(z0, z1):
                  box(25.4, 8, 19.4, 100, D+PANEL_T, 45),
                  cy(1.6, 8, 87.3, D+PANEL_T, 45),
                  cy(1.6, 8, 112.7, D+PANEL_T, 45),
-                 box(14, 8, 8, 38, D+PANEL_T, 25))
+                 box(26, 8, 20, 38, D+PANEL_T, 12))
         for x in (70, 80, 90):
             m = diff(m, box(3, 8, 16, x, D+PANEL_T, 90))
     return m

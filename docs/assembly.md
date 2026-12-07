@@ -42,7 +42,9 @@ l'inserto M3 nel foro da 4,2 mm.
 
 ---
 
-## 2. Cablaggio degli encoder
+## 2. Cablaggio degli encoder KY-040 (alternativa)
+
+> Il build attuale usa i PEC11R: vedi §3.3. Questa sezione resta per i moduli KY-040.
 
 Ogni KY-040 ha 5 pin: `CLK` (A), `DT` (B), `SW`, `+`, `GND`. I nomi sono serigrafati sul
 modulo; l'ordine fisico può variare tra produttori, **verificare sempre**.
@@ -132,7 +134,7 @@ quando premuto. Il firmware configura i pin in ingresso scrivendo `0xFF` all'avv
 
 ### 3.3 Variante PEC11R
 
-Al posto dei moduli KY-040 si possono usare encoder **PEC11R-4215F-S0024** (24 detent,
+Il build attuale usa encoder **PEC11R-4215F-S0024** (24 detent,
 pulsante momentaneo, 6 mm D, 15 mm, M7 × 0,5). Sono passivi: A/B/C + SW1/SW2.
 C e SW1 a GND; A/B ai GPIO con 10 k a 3V3 (5 V sul Mega) e 100 nF a GND; SW2 al PCF8574
 (o diretto su D22…D29 sul Mega) con 10 k di pull-up. I pin sono passo 2,0 mm: saldare fili

@@ -1,42 +1,34 @@
-Qty,Ref,Valore / Parte,Note
-8,ENC1-ENC8,KY-040 rotary encoder module,"CLK/DT/SW, 10k pull-up onboard, alimentare a 3.3 V"
-1,U1,ESP32-DevKitC v4 (ESP32-WROOM-32 38 pin),"no WROVER: GPIO16/17 sono PSRAM"
-1,U2,MAX3232CPE (DIP-16) o MAX3232CSE (SOIC),"3.3 V, condensatori charge-pump 100 nF"
-1,J1,DE-9 femmina da pannello (DCE),flangia 30.8 x 12.5 mm
-1,U3,PCF8574 module (indirizzo 0x20),8 pulsanti integrati (solo ESP32)
-1,PCB1,perfboard 50 x 35 mm,per MAX3232 e passivi
-2,R9-R10,4.7 kohm,pull-up I2C SDA/SCL
-1,C1,100 nF ceramico,tra pin 1 e 3 di U2
-1,C2,100 nF ceramico,tra pin 4 e 5 di U2
-1,C3,100 nF ceramico,V+ (pin 2) verso GND
-1,C4,100 nF ceramico,V- (pin 6) verso GND
-1,C5,100 nF ceramico,decoupling VCC di U2
-1,C6,10 uF elettrolitico,bulk su 3V3
-1,R1,100 ohm,serie su T1OUT verso DE-9 pin 3
-1,R11,330 ohm,serie sul dati WS2812
-8,LED1-LED8,WS2812B 5 mm through-hole,8 LED RGB in catena
-1,U4,74AHCT125 (solo ESP32),level shifter 3.3 V -> 5 V per WS2812
-1,C13,470 uF elettrolitico,bulk 5 V vicino al primo LED
-2,R3-R4,1 kohm,serie su CTS e DCD (uscite T2OUT)
-2,R5-R6,10 kohm (opzionali),pull-up di riserva per ENC6_A/ENC6_B
-2,R7-R8,10 kohm (opzionali),pull-up di riserva per BTN4/BTN5
-6,C7-C12,100 nF (opzionali),decoupling locale su ogni modulo encoder
-1,panel_upper,Pannello superiore,182 x 119 x 4 mm
-1,panel_lower,Pannello inferiore,182 x 186 x 4 mm
-1,case_upper,Case superiore,182 x 110 x 119 mm
-1,case_lower,Case inferiore,182 x 110 x 186 mm
-1,stand,Base,182 x 150 x 8 mm
-1,fit_test,Provino di tolleranza,foro encoder + inserto M3
-8,knob_petg,Corpo manopola PETG translucido,"Ø44 + lente Ø30, 100% infill"
-8,knob_tpu,Anello manopola TPU 95A,"Ø50 / Ø30 x 12 mm"
-1,FIL-PETG,PETG translucido 250 g,corpi manopola
-1,FIL-TPU,TPU 95A 100 g,calotte manopola
-8,M3-3,Grano M3 x 4-5 mm,serraggio corpi PETG
-4,M3-1,M3 x 12 viti a testa svasata,chiusura coperchio
-4,M3-2,M3 inserti termici 4.2 x 5 mm,nei 4 boss del corpo
-1,FT,4 piedini in gomma adesivi,Ø10 mm
-1,ZT,Fascetta 100 mm (opzionale),fissa la DevKitC nella culla
-6,CNT,Connettori 5 vie o filo 24 AWG,harness encoder (~20 cm ciascuno)
-1,PSU,Alimentatore USB 5 V / 1 A,oppure USB del PC solo per banco
-1,Cavo,DE-9 maschio-maschio diritto,NON null-modem - etichettare
-1,Adattatore,DE-9 F -> Mini-DIN-8 SGI (solo Indy/Indigo2),pinout in docs/progetto-dialbox-sgi.md
+Section,Qty,Ref,Part,Note
+Printed parts,1,panel_upper,Upper panel,182 x 119 x 4 mm
+Printed parts,1,panel_lower,Lower panel,182 x 186 x 4 mm
+Printed parts,1,case_upper,Upper case,182 x 110 x 119 mm
+Printed parts,1,case_lower,Lower case,182 x 110 x 186 mm
+Printed parts,1,stand,Stand,182 x 150 x 8 mm
+Printed parts,8,knob_petg,PETG knob body,44 mm body + 30 mm lens
+Printed parts,8,knob_tpu,TPU knob ring,50 / 30 x 12 mm
+Printed parts,1,fit_test,Tolerance coupon,Encoder hole + M3 insert
+Hardware,8,ENC1-ENC8,Bourns PEC11R-4215F-S0024,24 detent + momentary push; 6 mm D; 15 mm; M7 x 0.5
+Hardware,8,LED1-LED8,WS2812B 5 mm through-hole,RGB chain; 5 V
+Hardware,4,M3-1,M3 x 12 countersunk screw,Panel closure
+Hardware,4,M3-2,M3 heat-set insert 4.2 x 5 mm,Panel bosses
+Hardware,8,M3-3,M3 x 4-5 grub screw,PETG knob bodies
+Hardware,4,FT,Rubber foot 10 mm,Stand
+Hardware,1,WIRE,24 AWG wire / 2.0 mm header kit,Encoder harness
+Hardware,1,FIL-PETG,Translucent PETG 250 g,Knob bodies
+Hardware,1,FIL-TPU,TPU 95A 100 g,Knob rings
+Electronics,1,U1,ESP32-DevKitC v4 (or Arduino Mega 2560),8 encoders + 8 buttons
+Electronics,1,U2,MAX3232CPE,3.3 V RS-232 transceiver
+Electronics,1,U3,PCF8574 module,0x20 I2C button expander (ESP32)
+Electronics,1,U4,74AHCT125,3.3 V to 5 V level shifter (ESP32)
+Electronics,1,J1,DE-9 female panel connector,DCE
+Electronics,1,PCB1,Perfboard 50 x 35 mm,MAX3232 and passives
+Electronics,24,R1-R24,10 kOhm,A/B and SW2 pull-ups
+Electronics,21,C1-C21,100 nF ceramic,A/B filters + MAX3232 charge pump
+Electronics,2,R25-R26,4.7 kOhm,I2C pull-ups
+Electronics,1,C22,10 uF electrolytic,3V3 bulk
+Electronics,1,R27,100 Ohm,T1OUT series
+Electronics,2,R28-R29,1 kOhm,CTS/DCD series
+Electronics,1,R30,330 Ohm,WS2812 data series
+Electronics,1,C23,470 uF electrolytic,5 V LED bulk
+Electronics,1,PSU,USB 5 V / 1.5 A power supply,
+Electronics,1,CABLE,DE-9 male-male straight cable,Not null-modem

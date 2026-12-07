@@ -1,7 +1,6 @@
-# SGI Dial Box — 8× KY-040 + 8 RGB su ESP32 / Mega 2560
+# SGI Dial Box — 8× PEC11R + 8 RGB su ESP32 / Mega 2560
 
-Emulatore del **dial and button box Silicon Graphics**: otto manopole KY-040 con pulsante
-integrato e otto LED RGB WS2812B, lette da un ESP32 (o Arduino Mega 2560), presentate a una
+Emulatore del **dial and button box Silicon Graphics**: otto encoder PEC11R-4215F-S0024 (o moduli KY-040) con pulsante e otto LED RGB WS2812B, lette da un ESP32 (o Arduino Mega 2560), presentate a una
 workstation SGI su **RS-232 9600 8N1** con il protocollo originale (`0x30+d` + posizione assoluta 16 bit big-endian, pulsanti `0xC0/0xE0`).
 
 Il repository contiene tutto il necessario: schema elettrico, firmware, guscio stampabile in
@@ -40,7 +39,7 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 - **Posizioni assolute**, non delta: un pacchetto perso non desincronizza il flusso.
 - Due piattaforme: **ESP32** (8 encoder + PCF8574 + 8 LED) e **Mega 2560** (tutto diretto,
   Serial1, 5 V — più semplice con gli adattatori RS-232).
-- Nessun componente esotico: ESP32/Mega, MAX3232, 8 KY-040, 8 WS2812B, passivi. **45–70 €**.
+- Nessun componente esotico: ESP32/Mega, MAX3232, 8 PEC11R, 8 WS2812B, passivi. **50–75 €**.
 - Disposizione **2 colonne × 4 righe verticale**, come la foto di riferimento: pannello
   **182 × 305 mm**, case profondo 110 mm, base 182 × 150 mm.
 - Manopole Ø50 in due pezzi: **corpo/lente PETG translucido** (light guide) + **anello TPU**
@@ -54,12 +53,12 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 
 | Variante | Quando |
 |---|---|
-| **KY-040 (moduli)** | default: modulo pronto con pull-up e PCB |
-| **PEC11R (consigliata per il click)** | encoder nudo 24 detent + pulsante momentaneo, 6 mm D, M7 × 0,5; richiede pull-up esterni |
+| **PEC11R (build attuale)** | encoder nudo 24 detent + pulsante, 6 mm D, M7 × 0,5; pull-up esterni |
+| **KY-040 (alternativa)** | modulo pronto con pull-up e PCB; stesso firmware, pin SW al PCF |
 
 - [Guida variante PEC11R](docs/pec11r.md)
 - [Schema PEC11R](hardware/schematic_pec11r.svg)
-- [BOM delta PEC11R](hardware/BOM_pec11r_delta.csv) — solo encoder + resistenze/condensatori
+- [BOM](hardware/BOM.csv) — PEC11R, passivi, stampa e minuteria
 
 ---
 
@@ -72,7 +71,7 @@ dialbox-sgi/
 │   ├── pec11r.md                 # variante encoder PEC11R (pull-up, pinout, click)
 │   └── assembly.md               # montaggio meccanico, cablaggio, collaudo
 ├── hardware/
-│   ├── schematic.svg  schematic.png      # KY-040: I/O, RS-232
+│   ├── schematic.svg  schematic.png      # KY-040 alternative
 │   ├── schematic_pec11r.svg              # variante PEC11R
 │   ├── led_chain.svg  led_chain.png      # 8× WS2812B
 │   ├── architettura.svg  architettura.png

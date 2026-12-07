@@ -1,6 +1,0 @@
-Qty,Ref,Valore / Parte,Note
-0,NOTE,Variante PEC11R,"sostituisce gli 8 moduli KY-040; il resto della BOM base resta invariato"
-8,ENC1-ENC8,Bourns PEC11R-4215F-S0024,"24 detent + pulsante momentaneo, 6 mm D, 15 mm, M7 x 0.5"
-24,R1-R24,10 kohm 1/4W,"2 pull-up A/B + 1 pull-up SW2 per encoder"
-16,C1-C16,100 nF ceramico,"filtro RC su A/B (opzionale ma consigliato)"
-1,WIRE,Filo 24-26 AWG / basetta passo 2.0 mm,"i pin del PEC11R non entrano in un header 2.54"

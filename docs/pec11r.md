@@ -4,7 +4,7 @@ Sostituisce gli 8 moduli KY-040 con encoder **Bourns PEC11R-4215F-S0024**: incre
 24 detent, **pulsante momentaneo** integrato, albero 6 mm D da 15 mm, boccola filettata
 **M7 × 0,5** con dado in dotazione.
 
-È la variante consigliata se vuoi un click vero e un encoder di qualità: il KY-040 è un
+È l’encoder del build attuale: click vero e qualità meccanica. Il KY-040 è un
 modulo clone con pulsante spesso duro o che si blocca; il PEC11R ha corsa 0,5 mm e forza
 ~6 N, con 30.000 cicli di rotazione e 20.000 click.
 
@@ -18,7 +18,7 @@ modulo clone con pulsante spesso duro o che si blocca; il PEC11R ha corsa 0,5 mm
 | 1 | Filo 24–26 AWG o basetta passo **2,0 mm** |
 
 Il resto (ESP32/Mega, MAX3232, PCF8574, 8 WS2812B, alimentazione) resta identico.
-CSV: [`hardware/BOM_pec11r_delta.csv`](../hardware/BOM_pec11r_delta.csv).
+BOM: [`hardware/BOM.csv`](../hardware/BOM.csv) (PEC11R is the current build).
 Schema: [`hardware/schematic_pec11r.svg`](../hardware/schematic_pec11r.svg).
 
 > I pin del PEC11R sono passo **2,0 mm**: non entrano in un header 2,54. Saldare fili

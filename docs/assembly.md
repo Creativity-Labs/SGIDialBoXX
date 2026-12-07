@@ -176,7 +176,11 @@ USB 5 V ──> DevKitC (5V) ──> 3V3 ──> encoder + MAX3232
 8. Collegare i fasci encoder, i pulsanti e i LED secondo le tabelle.
 9. **Prima di chiudere**, eseguire i test T1–T2 (sotto).
 10. Appoggiare il coperchio sul bordo inclinato e avvitare le 4 viti M3 × 12.
-11. Infilare gli 8 corpi PETG sull'albero D e serrare i grani M3; premere le calotte TPU.
+11. Infilare gli 8 corpi PETG sull'albero D lasciando **1,5 mm** tra bordo e lid; la svasatura
+    Ø8,6 deve accogliere il cannotto M7, il grano M3 va serrato a ~6,5 mm dal fondo (sul perno,
+    non sul cannotto). Premere le calotte TPU.
+12. **Prova click:** premere il perno nudo con un cacciavite (deve scattare), poi con la
+    manopola montata. Se non scatta, alzare la manopola di 0,5 mm e riserrare il grano.
 
 ---
 

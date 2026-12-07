@@ -66,7 +66,7 @@ class P:
     TPU_OD: float = 30.0
     TPU_H: float = 6.5
     TPU_RECESS_D: float = 28.2
-    TPU_RECESS_H: float = 4.4
+    TPU_RECESS_H: float = 3.9   # 0.1 mm interference: the cap presses the PETG top
 
     LID_T: float = 3.0
     RIB_W: float = 6.4
@@ -314,8 +314,12 @@ def build_knob_petg(p: P) -> trimesh.Trimesh:
     # D-shaft bore
     knob = diff(knob, prism(d_hole_polygon(), -1.0, p.KNOB_H + 2.0))
 
-    # M3 grub screw through the hub, accessible under the skirt
-    knob = diff(knob, cyl_y(1.25, p.KNOB_OD + 10.0, 0, 0, 3.0))
+    # counterbore that clears the M7 bushing, so the knob can travel down
+    # and push the encoder shaft (~0.5 mm) instead of resting on the panel
+    knob = diff(knob, cyl_z(4.3, 4.7, 0, 0, 2.3))
+
+    # M3 grub screw ABOVE the counterbore, pressing on the shaft
+    knob = diff(knob, cyl_y(1.25, p.KNOB_OD + 10.0, 0, 0, 6.5))
 
     return knob
 

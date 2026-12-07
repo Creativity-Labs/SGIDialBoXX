@@ -113,6 +113,24 @@ Gli inserti si montano nei 4 boss interni con saldatore a 200 °C, senza forzare
 
 ---
 
+## Pulsante (click)
+
+Il KY-040 non ha un pulsante separato: si preme il **perno**, che scorre assialmente di circa
+0,5 mm dentro il cannotto filettato. Perché il click arrivi:
+
+- infilare il corpo PETG lasciando **1,5 mm** tra il bordo inferiore e il lid;
+- la **svasatura Ø8,6 × 4,7 mm** sul fondo del mozzo deve accogliere il cannotto M7;
+- serrare il grano M3 a **~6,5 mm dal fondo** (sopra la svasatura): deve mordere il perno, non
+  il cannotto;
+- la calotta TPU ha il recesso a **3,9 mm**, quindi tocca il piano del corpo PETG e trasmette
+  subito la pressione (niente gioco di 0,4 mm).
+
+Prova rapida: togliere la manopola e premere il perno nudo con un cacciavite. Se il click c'è,
+il problema è solo la quota della manopola; se non c'è, l'encoder è difettoso o il perno è
+grippato nel cannotto.
+
+---
+
 ## Tolleranze e varianti
 
 - Foro encoder: **7,5 mm** (bushing M7 + 0,5 mm). Se il dado originale è più largo di 10 mm,

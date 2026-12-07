@@ -1,7 +1,7 @@
 # Guscio 3D — dial box SGI
 
-Guscio a cuneo per 8 encoder KY-040, ESP32-DevKitC, PCF8574 e MAX3232. È diviso in due metà
-per essere stampato senza supporti su una stampante **220 × 220 mm**.
+Guscio a cuneo per 8 encoder KY-040, 8 LED WS2812B, MAX3232 e scheda ESP32 o Arduino Mega.
+È diviso in due metà per essere stampato senza supporti su una stampante **220 × 220 mm**.
 
 ![Assemblato](renders/assembled.png)
 
@@ -22,6 +22,9 @@ per essere stampato senza supporti su una stampante **220 × 220 mm**.
 | [`stl/knob.stl`](stl/knob.stl) | 8 | manopola Ø28 × 15 mm per albero 6 mm D, grano M3 |
 | [`stl/fit_test.stl`](stl/fit_test.stl) | 1 | provino 40 × 30 × 5: foro encoder e foro inserto M3 |
 
+Per il **Mega 2560** usare [`stl_mega/`](stl_mega/): corpo profondo 125 mm con 4 standoff
+M3 e lid più profondo, con gli stessi 8 fori encoder e 8 fori LED.
+
 Dimensioni di ingombro:
 
 | Parte | X × Y × Z (mm) |
@@ -31,7 +34,8 @@ Dimensioni di ingombro:
 | lid_left (con tenoni) | 142,0 × 88,0 × 7,0 |
 | lid_right | 132,0 × 88,0 × 7,0 |
 | knob | 28,0 × 28,0 × 15,0 |
-| **assieme** | **264 × 85 × 63** |
+| **assieme ESP32** | **264 × 85 × 63** |
+| **assieme Mega** | **264 × 125 × 78,5** |
 
 ---
 
@@ -48,7 +52,7 @@ Dimensioni di ingombro:
 | Brim | 5 mm sul body (impronta grande) |
 | Orientamento | body: fondo sul piatto · lid: faccia esterna sul piatto · knob: asse verticale |
 
-Stima: **~160 g** di filamento e **16–20 h** totali (2 metà corpo 10–13 h, 2 metà lid 5–6 h, 8 knob ~2 h).
+Stima ESP32: **~160 g** e 16–20 h. Versione Mega: **~210 g** e 20–24 h.
 Stampare prima `fit_test.stl` (10 min) per verificare le tolleranze della propria macchina.
 
 ---
@@ -62,6 +66,7 @@ Stampare prima `fit_test.stl` (10 min) per verificare le tolleranze della propri
 | 8 | grano M3 × 4–5 (manopole) |
 | 4 | piedino in gomma Ø 10 mm |
 | 1 | colla CA o epossidica (giunzione corpo) |
+| 8 | WS2812B 5 mm nei fori Ø5,2 |
 
 Gli inserti si montano nei 4 boss interni con saldatore a 200 °C, senza forzare.
 
@@ -77,9 +82,11 @@ Gli inserti si montano nei 4 boss interni con saldatore a 200 °C, senza forzare
 4. **Encoder sul coperchio.** Togliere il dado dal KY-040, infilare il bushing dal lato
    **esterno** del lid, avvitare il dado dal lato interno. Ruotare il PCB in modo che i due bordi
    entrino tra le nervature: le 7 nervature impediscono la rotazione. Ripetere per tutti e 8.
-5. **Unione lid.** Infilare i due tenoni ciechi della metà sinistra nelle sedi della destra:
+5. **LED.** Inserire gli 8 WS2812B nei fori Ø5,2 davanti alle manopole, con la catena
+   DOUT→DIN; 470 µF tra 5 V e GND vicino al primo LED.
+6. **Unione lid.** Infilare i due tenoni ciechi della metà sinistra nelle sedi della destra:
    la faccia esterna resta continua.
-6. **Cablaggio.** Saldare 5 fili per encoder (3V3, GND, A, B, SW) seguendo la pin map del
+7. **Cablaggio.** Saldare 5 fili per encoder (3V3, GND, A, B, SW) seguendo la pin map del
    [progetto](../docs/progetto-dialbox-sgi.md#3-mappa-pin). Gli SW vanno a P0…P7 del PCF8574.
    Fascetta o guaina termorestringente sul fascio.
 5. **Scheda RS-232.** Montare MAX3232 e passivi sulla perfboard 50 × 35 e fissarla nella baia
@@ -115,15 +122,16 @@ Tutto nasce da [`build_enclosure.py`](build_enclosure.py):
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-cad.txt
-.venv/bin/python build_enclosure.py            # STL + render
-.venv/bin/python build_enclosure.py --stl-only # solo STL
+.venv/bin/python build_enclosure.py              # ESP32: STL + render
+.venv/bin/python build_enclosure.py --board mega # Mega: corpo profondo
+.venv/bin/python build_enclosure.py --stl-only   # solo STL
 ```
 
 Parametri principali in `P`:
 
 | Parametro | Default | Cosa cambia |
 |---|---|---|
-| `W`, `D` | 264, 85 | larghezza e profondità |
+| `W`, `D` | 264, 85 | larghezza e profondità (Mega: 264, 125) |
 | `HF` | 40 | altezza parete frontale |
 | `TILT_DEG` | 15 | inclinazione pannello |
 | `N`, `PITCH` | 8, 32 | numero e passo manopole |
@@ -143,6 +151,8 @@ Dopo una modifica rigenerare gli STL e controllare i bounding box stampati dal p
 - Le nervature assumono PCB encoder larghi 25 mm; moduli diversi richiedono `RIB_W` diverso.
 - Con `N=8` il corpo è 264 mm: se il piatto è più piccolo, ridurre `PITCH` o stampare in due metà
   più corte modificando il punto di taglio nel sorgente.
+- La versione Mega usa 4 standoff M3 e un'apertura posteriore per USB + jack; misurare la
+  propria scheda (le clone possono variare di qualche mm).
 - La culla assume la DevKitC V4 (48,26 × 27,94 mm, **senza fori di montaggio**): le clone
   possono differire.
 - Il grano M3 della manopola richiede un cacciavite a brugola dal foro laterale: non serrare
@@ -157,4 +167,6 @@ Dopo una modifica rigenerare gli STL e controllare i bounding box stampati dal p
 | Assemblato | [`renders/assembled.png`](renders/assembled.png) |
 | Esploso | [`renders/exploded.png`](renders/exploded.png) |
 | Retro / connettori | [`renders/connectors.png`](renders/connectors.png) |
-| Interno / baie | [`renders/interior.png`](renders/interior.png) |
+| Interno / baie (ESP32) | [`renders/interior.png`](renders/interior.png) |
+| Mega assemblato | [`renders_mega/assembled.png`](renders_mega/assembled.png) |
+| Mega interno | [`renders_mega/interior.png`](renders_mega/interior.png) |

@@ -29,6 +29,9 @@ Seguire [enclosure/README.md](../enclosure/README.md). Riassunto:
 | `lid_left.stl` | 1 |
 | `lid_right.stl` | 1 |
 | `knob.stl` | 8 |
+
+> Per il **Mega 2560** usare la cartella `enclosure/stl_mega/`: corpo profondo 125 mm con
+> standoff M3, stesso lid a 8 manopole + 8 LED.
 | `fit_test.stl` | 1 (provino) |
 
 Stampare **prima** il provino e verificare che il bushing M7 entri nel foro da 7,5 mm e
@@ -105,6 +108,22 @@ di bulk sul 3V3.
 I moduli KY-040 hanno già il pull-up da 10 k sul pin SW: il PCF legge 1 a pulsante aperto e 0
 quando premuto. Il firmware configura i pin in ingresso scrivendo `0xFF` all'avvio.
 
+### 3.2 LED RGB (8× WS2812B)
+
+| Segnale | Collegamento |
+|---|---|
+| +5 V | tutti i LED, 470 µF vicino al primo |
+| GND | tutti i LED |
+| LED_DATA | 330 Ω → DIN del primo LED |
+| catena | DOUT(i) → DIN(i+1) |
+
+- I LED vanno nei fori Ø5,2 del coperchio, **davanti** alle manopole.
+- **ESP32**: tra GPIO12 e il primo DIN mettere un **74AHCT125** alimentato a 5 V
+  (1A = GPIO12, 1Y → 330 Ω → DIN, 1OE = GND; i 3,3 V del GPIO non sono affidabili per un
+  WS2812 a 5 V).
+- **Mega**: D30 diretto, logica già a 5 V.
+- Assorbimento: 8 LED al 38 % ≈ 180 mA; usare un alimentatore 5 V/1,5 A.
+
 Il connettore DE-9 è **femmina** e va montato dal lato interno del pannello posteriore, con la
 flangia contro la parete. Il taglio è 17 × 9,8 mm, i fori a ±12,7 mm.
 
@@ -143,14 +162,17 @@ USB 5 V ──> DevKitC (5V) ──> 3V3 ──> encoder + MAX3232
    mortasa, allineare il bordo e lasciar asciugare. Il passaggio cavi al centro resta aperto.
 3. Montare gli 8 encoder sul coperchio: bushing dal lato esterno, dado dal lato interno, PCB
    tra le nervature. Unire le due metà del lid con i due tenoni ciechi.
-4. Fissare PCF8574 e perfboard MAX3232 nelle rispettive baie.
-5. Fissare il DE-9 dal lato interno del pannello posteriore.
-6. Appoggiare la DevKitC nella culla (USB verso il foro posteriore) e fissarla con la fascetta
-   nei due intagli del fondo.
-7. Collegare i fasci encoder e il PCF alla DevKitC secondo le tabelle.
-8. **Prima di chiudere**, eseguire i test T1–T2 (sotto).
-9. Appoggiare il coperchio sul bordo inclinato e avvitare le 4 viti M3 × 12.
-10. Infilare le 8 manopole e serrare i grani M3.
+4. Inserire gli 8 LED WS2812B nei fori del coperchio e saldare la catena 5V/GND/DIN→DOUT.
+   Sull'ESP32 aggiungere il 74AHCT125 tra GPIO12 e il primo DIN.
+5. Fissare PCF8574 e perfboard MAX3232 nelle rispettive baie.
+6. Fissare il DE-9 dal lato interno del pannello posteriore.
+7. **ESP32**: appoggiare la DevKitC nella culla (USB verso il foro posteriore) e fissarla con
+   la fascetta. **Mega**: avvitare la scheda sui 4 standoff M3 del corpo `stl_mega` (USB e jack
+   verso l'apertura posteriore).
+8. Collegare i fasci encoder, i pulsanti e i LED secondo le tabelle.
+9. **Prima di chiudere**, eseguire i test T1–T2 (sotto).
+10. Appoggiare il coperchio sul bordo inclinato e avvitare le 4 viti M3 × 12.
+11. Infilare le 8 manopole e serrare i grani M3.
 
 ---
 
@@ -162,6 +184,8 @@ USB 5 V ──> DevKitC (5V) ──> 3V3 ──> encoder + MAX3232
 2. Girare una manopola per volta.
 3. Atteso: `raw` +4 per scatto, `detent` +1; senso orario = incremento. Se invertito,
    cambiare `DIAL_SIGN` per quel canale.
+4. All'accensione i LED fanno uno sweep arcobaleno; girando una manopola il LED corrispondente
+   cambia colore.
 
 ### T2 — RS-232 (senza SGI)
 
@@ -210,6 +234,7 @@ report iniziali e i movimenti.
 | Il monitor vede solo byte `0x00`/`0xFF` | baud errato o livello RS-232 assente | 9600 8N1, misurare TD-GND |
 | Una manopola va al contrario | fase A/B invertita | `DIAL_SIGN = -1` per quel canale |
 | Log: `PCF8574 ... NOT FOUND` | indirizzo o pull-up I2C | 0x20, 4,7 k su SDA/SCL, GND comune |
+| LED spenti o colori casuali | dati 3,3 V / catena invertita | 74AHCT125 sull'ESP32, DIN→DOUT in ordine |
 | Salta conteggi | rimbalzi o RC insufficiente | aggiungere 100 nF sul modulo, controllare GND |
 | Pulsante sempre premuto | SW scambiato con GND | verificare il pin `SW` del modulo |
 | La SGI non vede il dial box | driver/porta non configurati | `eoe.sw.optinput`, Serial Devices → Dial Box |

@@ -25,9 +25,13 @@ jobs:
           python-version: "3.12"
       - name: Install CAD deps
         run: pip install -r enclosure/requirements-cad.txt
-      - name: Build STL
+      - name: Build STL (ESP32)
         run: cd enclosure && python build_enclosure.py --stl-only
+      - name: Build STL (Mega 2560)
+        run: cd enclosure && python build_enclosure.py --stl-only --board mega
       - uses: actions/upload-artifact@v4
         with:
           name: dialbox-sgi-stl
-          path: enclosure/stl/*.stl
+          path: |
+            enclosure/stl/*.stl
+            enclosure/stl_mega/*.stl

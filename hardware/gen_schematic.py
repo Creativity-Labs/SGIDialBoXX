@@ -36,12 +36,12 @@ def net(x, y, name, anchor="start"):
             t(x, y - 5, name, 10.5, "bold", anchor, "#20475f"))
 
 
-def capplate(x, y, top, bot, ref):
+def capplate(x, y, top, bot, ref, value="100n"):
     return "".join([
         line(x, y - 34, x, y - 12, INK), line(x - 13, y - 12, x + 13, y - 12, INK, 2.4),
         line(x - 13, y + 12, x + 13, y + 12, INK, 2.4), line(x, y + 12, x, y + 34, INK),
         t(x + 20, y - 6, ref, 10.5, "bold", "start", MUTED),
-        t(x + 20, y + 10, "100n", 10, "normal", "start", MUTED),
+        t(x + 20, y + 10, value, 10, "normal", "start", MUTED),
         t(x, y - 42, top, 10, "bold", "middle", "#20475f"),
         t(x, y + 48, bot, 10, "bold", "middle", "#20475f")])
 
@@ -52,9 +52,9 @@ def schematic():
          rect(0, 0, W, H, PAPER, PAPER, 0, 0)]
 
     s.append(t(34, 44, "SGI Dial Box Emulator — 8× KY-040 → RS-232", 27, "bold"))
-    s.append(t(34, 68, "Schema elettrico · 8 dial + 8 pulsanti (PCF8574) · ESP32-WROOM-32 · MAX3232 (DCE)", 13, "normal", "start", MUTED))
+    s.append(t(34, 68, "Schema elettrico · 8 dial + 8 pulsanti + 8 RGB · ESP32 · MAX3232 (DCE) · LED: foglio 2/2", 13, "normal", "start", MUTED))
     s.append(t(W - 34, 44, "Rev B", 14, "bold", "end", MUTED))
-    s.append(t(W - 34, 66, "2026-12-07 · Foglio 1/1", 11, "normal", "end", MUTED))
+    s.append(t(W - 34, 66, "2026-12-07 · Foglio 1/2", 11, "normal", "end", MUTED))
     s.append(line(34, 84, W - 34, 84, "#c9d2d8", 1.2))
 
     # ---------------- encoders -------------------------------------------
@@ -102,6 +102,7 @@ def schematic():
         (460, "GPIO17", "SGI_TX", RS, "UART2 TXD"),
         (504, "GPIO16", "SGI_RX", RS, "UART2 RXD"),
         (590, "GPIO2", "LED", "#b7791f", "status"),
+        (634, "GPIO12", "LED_DATA", "#b7791f", "WS2812"),
     ]
     for y, pinname, netname, color, note in right_rows:
         s.append(line(ex + ew - 10, y, ex + ew + 2, y, color))
@@ -223,8 +224,8 @@ def schematic():
     s.append(rect(1000, 1116, 430, 120, "#fdf4f4", PWR))
     for i, txt in enumerate((
             "USB 5 V  →  U1 (5V/VIN)  →  3V3 onboard",
-            "3V3: encoder (8×), U2, U3", "C5 100 nF + C6 10 µF su 3V3",
-            "Consumo stimato < 200 mA (Wi-Fi off)")):
+            "3V3: encoder (8×), U2, U3 · 5V: 8× WS2812B", "C5 100 nF + C6 10 µF su 3V3",
+            "Consumo < 450 mA con LED al 38 % (Wi-Fi off)")):
         s.append(t(1016, 1140 + i * 24, txt, 11, "normal", "start", MUTED if i else INK))
 
     nx, ny = 1000, 1260
@@ -235,6 +236,7 @@ def schematic():
         "• GPIO34–39 solo input: usano i 10 k dei moduli KY-040.",
         "• PCF8574: SDA/SCL con pull-up 4,7 k; indirizzo 0x20 (A0–A2 a GND).",
         "• Cavo DE-9 diritto verso SGI (pin 2 TD, 3 RD, 7 SG). Mai null-modem.",
+        "• WS2812B: 330 Ω sul dati, 470 µF sul 5 V; ESP32 con 74AHCT125.",
         "• MAX3232 3.3 V: uscita ±5.5 V, compatibile EIA-232/423 SGI.",
         "• Non usare un WROVER: GPIO16/17 sono PSRAM.",
         "• GPIO15 (ENC8_B): se basso all'avvio si perde solo il log di boot.",
@@ -249,6 +251,62 @@ def schematic():
     s.append(t(72, 1416, "bus encoder / segnali digitali 3.3 V", 10, "normal", "start", MUTED))
     s.append(line(34, 1436, 64, 1436, RS, 2))
     s.append(t(72, 1440, "linea RS-232 (lato MAX3232/DE-9)", 10, "normal", "start", MUTED))
+    s.append("</svg>")
+    return "\n".join(s)
+
+
+def led_sheet():
+    """Second sheet: 8x WS2812B chain."""
+    W, H = 1520, 500
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
+         rect(0, 0, W, H, PAPER, PAPER, 0, 0)]
+    s.append(t(34, 44, "LED RGB — catena WS2812B (8 pixel)", 24, "bold"))
+    s.append(t(34, 66, "Una sola linea dati: GPIO12 sull'ESP32 (via 74AHCT125), D30 sul Mega 2560", 12, "normal", "start", MUTED))
+    s.append(t(W - 34, 44, "Rev B", 14, "bold", "end", MUTED))
+    s.append(t(W - 34, 66, "Foglio 2/2", 11, "normal", "end", MUTED))
+    s.append(line(34, 84, W - 34, 84, "#c9d2d8", 1.2))
+
+    # data input
+    s.append(line(40, 176, 40, 160, "#b7791f"))
+    s.append(t(46, 154, "LED_DATA", 10.5, "bold", "start", "#20475f"))
+    s.append(line(40, 176, 110, 176, "#b7791f"))
+    s.append(rect(110, 164, 44, 24, "#ffffff", INK, 3, 1.2))
+    s.append(t(132, 180, "330Ω", 9, "normal", "middle"))
+    s.append(line(154, 176, 165, 176, "#b7791f"))
+
+    for i in range(8):
+        x, y, w, h = 165 + i * 165, 110, 130, 140
+        s.append(rect(x, y, w, h, "#fffaf0", "#b7791f"))
+        s.append(t(x + 10, y + 22, f"D{i+1}", 12.5, "bold", "start", "#8a5a12"))
+        s.append(t(x + 10, y + 40, "WS2812B", 10, "normal", "start", MUTED))
+        # VDD / GND
+        s.append(line(x + 30, y, x + 30, y - 16, "#b7791f"))
+        s.append(t(x + 30, y - 22, "+5V", 9.5, "bold", "middle", PWR))
+        s.append(line(x + 30, y + h, x + 30, y + h + 16, "#b7791f"))
+        s.append(t(x + 30, y + h + 30, "GND", 9.5, "bold", "middle", GND))
+        # DIN left, DOUT right
+        s.append(line(x, y + 66, x - 20, y + 66, "#b7791f"))
+        s.append(t(x + 10, y + 70, "DIN", 9.5, "bold", "start"))
+        s.append(line(x + w, y + 100, x + w + 20, y + 100, "#b7791f"))
+        s.append(t(x + w - 10, y + 96, "DOUT", 9.5, "bold", "end"))
+
+        if i > 0:
+            xp = x - 165
+            s.append(line(xp + 130 + 20, y + 100, xp + 150, y + 100, "#b7791f"))
+            s.append(line(xp + 150, y + 100, xp + 150, y + 66, "#b7791f"))
+            s.append(line(xp + 150, y + 66, x - 20, y + 66, "#b7791f"))
+
+    # last DOUT
+    s.append(line(165 + 7 * 165 + 130 + 20, 210, 165 + 7 * 165 + 150, 210, "#b7791f"))
+    s.append(t(165 + 7 * 165 + 150, 205, "NC", 9, "bold", "start", MUTED))
+
+    # bulk capacitor
+    s.append(capplate(40, 400, "+5V", "GND", "C13", value="470 µF"))
+
+    s.append(t(40, 468, "ESP32: 74AHCT125 (3.3 V → 5 V) tra GPIO12 e il primo DIN. Mega 2560: collegamento diretto.",
+               10, "normal", "start", MUTED))
+    s.append(t(40, 486, "Assorbimento max 60 mA per LED a bianco pieno; il firmware limita la luminosità al 38 %.",
+               10, "normal", "start", MUTED))
     s.append("</svg>")
     return "\n".join(s)
 
@@ -301,4 +359,6 @@ if __name__ == "__main__":
         fh.write(schematic())
     with open("architettura.svg", "w", encoding="utf-8") as fh:
         fh.write(blockdiagram())
-    print("wrote schematic.svg and architettura.svg")
+    with open("led_chain.svg", "w", encoding="utf-8") as fh:
+        fh.write(led_sheet())
+    print("wrote schematic.svg, architettura.svg and led_chain.svg")

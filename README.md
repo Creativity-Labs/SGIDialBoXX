@@ -1,18 +1,18 @@
-# SGI Dial Box — 8× KY-040 su ESP32
+# SGI Dial Box — 8× KY-040 + 8 RGB su ESP32 / Mega 2560
 
 Emulatore del **dial and button box Silicon Graphics**: otto manopole KY-040 con pulsante
-integrato, lette da un ESP32, presentate a una workstation SGI su **RS-232 9600 8N1** con il
-protocollo originale (`0x30+d` + posizione assoluta 16 bit big-endian, pulsanti `0xC0/0xE0`).
+integrato e otto LED RGB WS2812B, lette da un ESP32 (o Arduino Mega 2560), presentate a una
+workstation SGI su **RS-232 9600 8N1** con il protocollo originale (`0x30+d` + posizione assoluta 16 bit big-endian, pulsanti `0xC0/0xE0`).
 
 Il repository contiene tutto il necessario: schema elettrico, firmware, guscio stampabile in
 3D con sorgente parametrico, BOM e tool di test del protocollo.
 
 ![Dial box assemblato](enclosure/renders/assembled.png)
 
-> **English summary** — An 8-knob SGI dial box emulator. An ESP32 reads six KY-040 encoders
-> and drives a MAX3232 RS-232 line with the original Danaher/SGI serial protocol. The repo
-> includes the schematic, reference firmware, a printable parametric enclosure (STL + Python
-> source) and a protocol monitor. Documentation is in Italian.
+> **English summary** — An 8-dial SGI dial box emulator with 8 RGB LEDs. ESP32 (PCF8574
+> buttons) or Arduino Mega 2560 (direct buttons, Serial1), MAX3232 RS-232 with the original
+> Danaher/SGI protocol, WS2812B colour per dial. Includes schematic, two-board firmware,
+> printable parametric enclosure and a protocol monitor. Documentation is in Italian.
 
 ---
 
@@ -21,7 +21,7 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 | Parte | Stato |
 |---|---|
 | Schema elettrico | ✅ rev A — [schematic.svg](hardware/schematic.svg) |
-| Firmware | ✅ reference, syntax check nei tre `TEST_MODE` |
+| Firmware | ✅ compila per Mega 2560 (arduino-cli) e per ESP32 (syntax check) |
 | Guscio 3D | ✅ STL in due metà + sorgente parametrico (non ancora stampato) |
 | Validazione su SGI reale | ⏳ da fare — piano di test in [docs/assembly.md](docs/assembly.md) |
 
@@ -34,8 +34,11 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 ## Caratteristiche
 
 - 8 manopole → dial SGI 0–7, 8 pulsanti → button 0–7.
+- 8 LED RGB WS2812B: il colore segue la posizione del dial, flash bianco sul pulsante.
 - **Posizioni assolute**, non delta: un pacchetto perso non desincronizza il flusso.
-- Nessun componente esotico: ESP32 DevKitC, MAX3232, PCF8574, 8 KY-040, passivi. **40–65 €**.
+- Due piattaforme: **ESP32** (8 encoder + PCF8574 + 8 LED) e **Mega 2560** (tutto diretto,
+  Serial1, 5 V — più semplice con gli adattatori RS-232).
+- Nessun componente esotico: ESP32/Mega, MAX3232, 8 KY-040, 8 WS2812B, passivi. **45–70 €**.
 - Guscio a cuneo 264 × 85 × 63 mm stampato in due metà, inclinazione 15°, viti M3.
 - Tre modalità di bring-up: console encoder, generatore seriale, monitor Python.
 - Firmware senza Wi-Fi (disattivato), watchdog e LED di stato.
@@ -50,14 +53,16 @@ dialbox-sgi/
 │   ├── progetto-dialbox-sgi.md   # progetto elettrico, pin map, protocollo, test
 │   └── assembly.md               # montaggio meccanico, cablaggio, collaudo
 ├── hardware/
-│   ├── schematic.svg  schematic.png
+│   ├── schematic.svg  schematic.png      # foglio 1: I/O, RS-232
+│   ├── led_chain.svg  led_chain.png      # foglio 2: 8× WS2812B
 │   ├── architettura.svg  architettura.png
 │   ├── BOM.csv
 │   └── gen_schematic.py
 ├── enclosure/
 │   ├── build_enclosure.py        # sorgente parametrico (body / lid / knob)
-│   ├── stl/                      # body_left/right  lid_left/right  knob  fit_test
-│   ├── renders/
+│   ├── stl/                      # ESP32: body_left/right  lid_left/right  knob  fit_test
+│   ├── stl_mega/                 # Mega 2560: guscio più profondo
+│   ├── renders/  renders_mega/
 │   └── README.md                 # settaggi di stampa e montaggio
 ├── firmware/dialbox_sgi/         # sketch Arduino ESP32
 └── tools/sgi_dialbox_monitor.py  # decoder + monitor del protocollo
@@ -70,8 +75,9 @@ dialbox-sgi/
 ### 1 · Hardware
 
 - Distinta componenti: [hardware/BOM.csv](hardware/BOM.csv)
-- Schema: [hardware/schematic.svg](hardware/schematic.svg) · [anteprima PNG](hardware/renders/schematic.png)
+- Schema: [hardware/schematic.svg](hardware/schematic.svg) · [LED](hardware/led_chain.svg) · [anteprima PNG](hardware/renders/schematic.png)
 - Architettura: [hardware/architettura.svg](hardware/architettura.svg)
+- Versione Mega: [guscio dedicato](enclosure/stl_mega) · pin map sotto
 
 Pin map (ESP32-WROOM-32, 38 pin):
 
@@ -87,12 +93,30 @@ Pin map (ESP32-WROOM-32, 38 pin):
 | ENC8 | GPIO23 | GPIO15 | PCF P7 |
 
 UART2: **TX = GPIO17**, **RX = GPIO16**. I2C (PCF8574 a 0x20): **SDA = GPIO21**, **SCL = GPIO22**.
-LED di stato: GPIO2.
+LED WS2812: **GPIO12** (via 74AHCT125). LED di stato: GPIO2.
+
+### Variante Arduino Mega 2560
+
+| Funzione | Pin Mega |
+|---|---|
+| 8 encoder A/B | **A0…A15** (PORTF + PORTK, polling Timer1 a 4 kHz) |
+| 8 pulsanti | **D22…D29** (pull-up interni) |
+| LED WS2812 | **D30** (5 V, diretto) |
+| RS-232 | **Serial1: TX1 D18, RX1 D19** |
+| LED di stato | D13 |
+
+Nessun PCF8574: il Mega ha abbastanza GPIO e lavora a 5 V, quindi MAX3232 e WS2812 si
+collegano direttamente. Vedi [docs/progetto-dialbox-sgi.md](docs/progetto-dialbox-sgi.md#32-variante-arduino-mega-2560).
 
 ### 2 · Firmware
 
 Aprire `firmware/dialbox_sgi/dialbox_sgi.ino` con Arduino IDE 2.x, scheda **ESP32 Dev Module**,
-oppure `pio run -d firmware` con PlatformIO.
+oppure PlatformIO:
+
+```bash
+pio run -d firmware -e esp32dev
+pio run -d firmware -e megaatmega2560
+```
 In [`config.h`](firmware/dialbox_sgi/config.h):
 
 ```c
@@ -148,7 +172,8 @@ Dettagli, fonti e note di reverse engineering: [docs/progetto-dialbox-sgi.md](do
 
 - Il box è **DCE**: cavo diritto, **mai** un null-modem.
 - Non collegarsi alle vecchie porte SGI "powered" (pin 1/3/9 a ±12 V/+5 V).
-- Alimentare gli encoder a **3,3 V**, non a 5 V.
+- Encoder: **3,3 V** sull'ESP32, **5 V** sul Mega.
+- WS2812B a 5 V; sull'ESP32 serve un level shifter **74AHCT125** sul dati.
 - Non usare un modulo **WROVER** (GPIO16/17 occupati dalla PSRAM).
 - Prima del primo collegamento alla SGI, verificare i livelli con un adattatore USB-RS232.
 

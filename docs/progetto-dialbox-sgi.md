@@ -71,9 +71,9 @@ Le porte SGI arrivano a 38400 baud, ma il dial box originale gira a 9600. A 9600
 ![Architettura](../hardware/architettura.svg)
 
 ```
-8× KY-040 ──16 segnali A/B──> ESP32-WROOM-32 ──UART2──> MAX3232 ──DE-9 DCE──> SGI
-     └──8 pulsanti──> PCF8574 ──I2C──┘          ▲
-                                            USB 5 V / debug
+8× KY-040 ──16 segnali A/B──> ESP32/Mega ──UART──> MAX3232 ──DE-9 DCE──> SGI
+     └──8 pulsanti──> PCF8574 ──I2C──┘ (solo ESP32)   ▲
+8× WS2812B <──1 linea dati──────────────────────────┘
 ```
 
 - **ESP32**: decodifica in quadratura via interrupt, protocollo SGI, I2C verso il PCF8574.
@@ -81,8 +81,10 @@ Le porte SGI arrivano a 38400 baud, ma il dial box originale gira a 9600. A 9600
   restano possibili sull'ESP32 classico.
 - **MAX3232**: converte 3,3 V ↔ ±5,5 V RS-232; il box si presenta come **DCE**, così un cavo
   DE-9 **diritto** lo collega alla porta DTE del SGI.
-- **USB**: solo alimentazione e debug (UART0); il link SGI usa UART2, quindi si può tenere il
-  monitor seriale aperto mentre il box è connesso alla workstation.
+- **WS2812B**: 8 LED RGB in catena su una sola linea dati; il colore segue la posizione del
+  dial, con flash bianco alla pressione del pulsante.
+- **USB**: solo alimentazione e debug (UART0/Serial); il link SGI usa una UART dedicata, quindi
+  si può tenere il monitor seriale aperto mentre il box è connesso alla workstation.
 
 ---
 
@@ -133,6 +135,27 @@ Scelte e vincoli:
 
 I moduli KY-040 hanno già il pull-up da 10 k sul pin SW: il PCF8574 si configura in ingresso
 scrivendo `0xFF`, quindi legge 1 a pulsante aperto e 0 a pulsante premuto.
+
+### 3.2 Variante Arduino Mega 2560
+
+Il Mega ha 54 GPIO e logica a 5 V: niente PCF8574, niente level shifter per i WS2812, e
+Serial1 dedicata al MAX3232.
+
+| Funzione | Pin Mega 2560 | Note |
+|---|---|---|
+| ENC1…ENC4 A/B | A0…A7 | PORTF |
+| ENC5…ENC8 A/B | A8…A15 | PORTK |
+| Pulsanti 1…8 | D22…D29 | PORTA, pull-up interni |
+| WS2812 data | D30 | 5 V, diretto |
+| RS-232 TXD → MAX3232 | D18 (TX1) | Serial1 |
+| RS-232 RXD ← MAX3232 | D19 (RX1) | Serial1 |
+| LED di stato | D13 | LED onboard |
+
+- Gli encoder sono letti da un **Timer1 a 4 kHz** che legge `PINF` e `PINK` in un solo colpo:
+  nessun bisogno di 16 interrupt.
+- I pulsanti sono letti da `PINA`, attivi bassi.
+- Il MAX3232 va alimentato a **5 V** (livelli TTL del Mega).
+- Il guscio dedicato è in `enclosure/stl_mega/` (corpo più profondo, 264 × 125 × 78,5 mm).
 
 ---
 
@@ -237,8 +260,8 @@ Per le porte Mini-DIN-8 serve l'adattatore SGI (X5-9to8) o un cavo fatto così:
 USB 5 V ──> U1 (5V/VIN) ──> 3V3 onboard ──> encoder, U2
 ```
 
-- Consumo stimato: **< 150 mA** (Wi-Fi e Bluetooth disattivati nel firmware).
-- Alimentatore USB 5 V/1 A dedicato: **non** alimentare dal SGI e dal PC contemporaneamente
+- Consumo stimato: **< 450 mA** con gli 8 LED al 38 % (Wi-Fi e Bluetooth disattivati).
+- Alimentatore USB 5 V/**1,5 A** dedicato: **non** alimentare dal SGI e dal PC contemporaneamente
   (loop di massa).
 - Se si vuole isolamento galvanico: ISO7721 sul lato UART + DC-DC isolato 5V→5V (opzionale,
   utile solo con alimentazioni su prese diverse).
@@ -285,6 +308,24 @@ Tutto in `firmware/dialbox_sgi/config.h`:
 | `ZERO_ON_INIT` | 1 | azzera i contatori all'init |
 | `SEND_INIT_ACK` | 0 | invia `0x20` dopo l'init |
 | `TEST_MODE` | 0 | 1 = console encoder, 2 = generatore RS-232 |
+
+### 7.5 LED RGB
+
+Otto WS2812B in catena, uno per dial:
+
+- **Colore** = tonalità derivata dalla posizione assoluta del dial (`hue = pos * 4`), quindi
+  cambiando la manopola il LED cambia colore.
+- **Luminosità** = base 40/255, sale fino a 220/255 mentre la manopola si muove.
+- **Pressione pulsante** = flash bianco di 250 ms.
+- **Boot** = sweep arcobaleno di ~0,4 s.
+- `LED_BRIGHTNESS 96` limita il globale al 38 %: 8 LED ≈ 180 mA invece di 480 mA.
+
+Schema: [led_chain.svg](../hardware/led_chain.svg).
+
+Cablaggio: `LED_DATA` → 330 Ω → DIN del primo LED; DOUT → DIN del successivo; 470 µF tra 5 V e
+GND vicino al primo LED. Sul Mega `strip.show()` disabilita gli interrupt per ~0,25 ms ogni
+33 ms: trascurabile per rotazioni manuali. Sull'ESP32 il dati a 3,3 V passa da un **74AHCT125** alimentato a 5 V;
+sul Mega è già 5 V.
 
 ---
 
@@ -342,7 +383,8 @@ stampato in casa).
 |---|---|
 | 8× KY-040 | 11–16 € |
 | ESP32-DevKitC | 6–10 € |
-| PCF8574 + pull-up | 1–3 € |
+| PCF8574 + pull-up (solo ESP32) | 1–3 € |
+| 8× WS2812B + 74AHCT125 | 4–7 € |
 | MAX3232 + passivi | 2–3 € |
 | DE-9 + cavo | 4–6 € |
 | Alimentatore USB | 4–6 € |
@@ -362,6 +404,7 @@ per gli encoder. File e istruzioni: [enclosure/README.md](../enclosure/README.md
 | lid_left | 142 × 88 × 7 (in stampa) | 4 fori encoder, 2 viti, tenoni |
 | lid_right | 132 × 88 × 7 (in stampa) | 4 fori encoder, 2 viti |
 | knob | Ø28 × 15 | ×8, albero 6 mm D, grano M3 |
+| LED | 8 fori Ø5,2 | fila a 20 mm davanti alle manopole |
 
 - Le due metà del corpo si uniscono con coda di rondine + colla; il coperchio si incastra
   con due tenoni ciechi e si avvita al corpo.
@@ -372,6 +415,8 @@ per gli encoder. File e istruzioni: [enclosure/README.md](../enclosure/README.md
 - DE-9: taglio 17 × 9,8 mm con fori flangia a ±12,7 mm, montaggio dal lato interno.
 - Schermo del DE-9 collegato al GND **da un solo lato** (evitare loop).
 - Prima di stampare il guscio completo, stampare `fit_test.stl` e verificare le tolleranze.
+- **Versione Mega 2560**: `python3 enclosure/build_enclosure.py --board mega` genera un corpo
+  profondo 125 mm con 4 standoff M3; il lid è più profondo ma ha le stesse 8 manopole + 8 LED.
 
 ---
 
@@ -386,6 +431,8 @@ per gli encoder. File e istruzioni: [enclosure/README.md](../enclosure/README.md
 | Rumorosità su cavi lunghi | twist A/B/GND, 100 Ω in serie, TVS opzionale |
 | Alimentazioni diverse SGI/PC | usare un alimentatore USB dedicato o isolamento |
 | PCF8574 non risponde | controllare indirizzo 0x20, pull-up 4,7 k su SDA/SCL e GND comune |
+| WS2812 instabile sull'ESP32 | dati 3,3 V sotto soglia: aggiungere 74AHCT125 a 5 V |
+| LED troppo luminosi / assorbimento | abbassare `LED_BRIGHTNESS` o usare 5 V/2 A |
 
 ---
 

@@ -20,6 +20,7 @@ Requires: trimesh, manifold3d, shapely, numpy, pillow
 from __future__ import annotations
 
 import argparse
+import colorsys
 import math
 import os
 from dataclasses import dataclass
@@ -35,6 +36,7 @@ from trimesh.transformations import rotation_matrix, translation_matrix
 # ---------------------------------------------------------------------------
 @dataclass
 class P:
+    layout: str = "esp32"     # "esp32" (DevKitC) or "mega" (Mega 2560)
     W: float = 264.0          # width: 8 knobs x 32 mm + 2 x 20 mm margins
     D: float = 85.0           # depth
     HF: float = 40.0          # wall height at the front
@@ -68,6 +70,10 @@ class P:
     USB_W: float = 14.0
     USB_H: float = 7.0
 
+    MAX_X: float = 167.0      # MAX3232 perfboard bay centre
+    MAX_Y: float = 50.0
+    LED_Y_OFFSET: float = -20.0  # LED row, in front of the knobs
+
     @property
     def theta(self) -> float:
         return math.radians(self.TILT_DEG)
@@ -82,7 +88,10 @@ class P:
         return self.D / math.cos(self.theta)
 
 
-P = P()
+P_ESP32 = P()
+P_MEGA = P(D=125.0, HF=45.0, layout="mega",
+         USB_X=36.0, USB_Z=14.0, USB_W=42.0, USB_H=16.0,
+         MAX_X=205.0, MAX_Y=40.0)
 
 
 # ---------------------------------------------------------------------------
@@ -172,32 +181,36 @@ def build_body(p: P) -> trimesh.Trimesh:
     body = union(body, *bosses)
     body = diff(body, *holes)
 
-    # DevKitC cradle: the board has no mounting holes, so it sits between
-    # three low walls (back side open for the USB) and can be held with a tie.
-    bx, by = p.USB_X, 56.0
-    # 1.4 mm tall: flush under the PCB, clears the WROOM antenna overhang
-    frame = union(
-        box_at(2.0, 54.0, 1.4, bx - 15.3, by, p.T + 0.7),
-        box_at(2.0, 54.0, 1.4, bx + 15.3, by, p.T + 0.7),
-        box_at(32.0, 2.0, 1.4, bx, by - 26.0, p.T + 0.7),
-    )
-    body = union(body, frame)
-    # cable-tie slots either side of the board
-    body = diff(body,
-                box_at(4.0, 3.0, 6.0, bx - 18.6, by, p.T / 2),
-                box_at(4.0, 3.0, 6.0, bx + 18.6, by, p.T / 2))
+    if p.layout == "esp32":
+        # DevKitC cradle: the board has no mounting holes, so it sits between
+        # three low walls (back side open for the USB) and can be held with a tie.
+        bx, by = p.USB_X, 56.0
+        frame = union(
+            box_at(2.0, 54.0, 1.4, bx - 15.3, by, p.T + 0.7),
+            box_at(2.0, 54.0, 1.4, bx + 15.3, by, p.T + 0.7),
+            box_at(32.0, 2.0, 1.4, bx, by - 26.0, p.T + 0.7),
+        )
+        body = union(body, frame)
+        body = diff(body,
+                    box_at(4.0, 3.0, 6.0, bx - 18.6, by, p.T / 2),
+                    box_at(4.0, 3.0, 6.0, bx + 18.6, by, p.T / 2))
+
+        pcf_x, pcf_y = 70.0, 52.0
+        frame3 = diff(box_at(30.0, 22.0, 2.0, pcf_x, pcf_y, p.T + 1.0),
+                      box_at(26.0, 18.1, 2.2, pcf_x, pcf_y, p.T + 1.0))
+        body = union(body, frame3)
+    else:
+        # Arduino Mega 2560: 4 M3 standoffs.
+        mega_holes = [(12.54, 102.76), (60.80, 102.76),
+                      (60.80, 27.83),  (12.54, 21.48)]
+        stand = [cyl_z(3.5, 6.0, x, y, p.T + 3.0) for x, y in mega_holes]
+        body = union(body, *stand)
+        body = diff(body, *[cyl_z(1.4, 6.0, x, y, p.T + 3.0) for x, y in mega_holes])
 
     # MAX3232 / perfboard bay
-    mx, my = 167.0, 50.0
-    frame2 = diff(box_at(56.0, 42.0, 2.0, mx, my, p.T + 1.0),
-                  box_at(52.0, 38.1, 2.2, mx, my, p.T + 1.0))
+    frame2 = diff(box_at(56.0, 42.0, 2.0, p.MAX_X, p.MAX_Y, p.T + 1.0),
+                  box_at(52.0, 38.1, 2.2, p.MAX_X, p.MAX_Y, p.T + 1.0))
     body = union(body, frame2)
-
-    # PCF8574 module bay (8 buttons)
-    pcf_x, pcf_y = 70.0, 52.0
-    frame3 = diff(box_at(30.0, 22.0, 2.0, pcf_x, pcf_y, p.T + 1.0),
-                  box_at(26.0, 18.1, 2.2, pcf_x, pcf_y, p.T + 1.0))
-    body = union(body, frame3)
 
     # DE-9: D-shell cut-out + flange holes at +/-12.7 mm
     body = diff(body,
@@ -223,6 +236,7 @@ def build_lid(p: P) -> trimesh.Trimesh:
 
     for x in knob_xs(p):
         lid = diff(lid, cyl_z(p.HOLE_D / 2, 9.0, x, p.L / 2, p.LID_T / 2))
+        lid = diff(lid, cyl_z(2.6, 9.0, x, p.L / 2 + p.LED_Y_OFFSET, p.LID_T / 2))
 
     for xg, yg in boss_positions(p):
         cx, cy = xg, yg / math.cos(p.theta)
@@ -303,7 +317,7 @@ def body_halves(p: P, body):
                                  8.5, 11.5, p.T - 0.2, 24.2))
 
     # cable pass-through at the bottom of the seam
-    notch = box_at(14.0, 10.0, 12.0, p.W / 2, 66.0, p.T + 6.0)
+    notch = box_at(14.0, 10.0, 12.0, p.W / 2, p.D * 0.78, p.T + 6.0)
     return diff(left, notch), diff(right, notch)
 
 
@@ -346,13 +360,21 @@ def build_assembly(p: P, bodies, lids, knob, exploded=False):
             lid_a.apply_translation((0, 0, 75))
         out.append((lid_a, "#c9c1ae"))
 
-    for x in knob_xs(p):
+    for i, x in enumerate(knob_xs(p)):
         k = knob.copy()
         local = translation_matrix((x, p.L / 2, p.LID_T + 0.4))
         k.apply_transform(T @ local)
         if exploded:
             k.apply_translation((0, 0, 120))
         out.append((k, "#4a5058"))
+
+        led = trimesh.creation.cylinder(radius=2.4, height=1.2, sections=32)
+        local = translation_matrix((x, p.L / 2 + p.LED_Y_OFFSET, p.LID_T + 0.6))
+        led.apply_transform(T @ local)
+        if exploded:
+            led.apply_translation((0, 0, 75))
+        r, g, b = colorsys.hsv_to_rgb(i / p.N, 0.85, 1.0)
+        out.append((led, "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))))
     return out
 
 
@@ -441,19 +463,22 @@ def render(meshes, path, yaw=-28.0, pitch=24.0, size=(1500, 900), ss=1.5):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stl-only", action="store_true")
+    ap.add_argument("--board", choices=("esp32", "mega"), default="esp32")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
+    p = P_ESP32 if args.board == "esp32" else P_MEGA
+    suffix = "" if args.board == "esp32" else "_mega"
     here = os.path.dirname(os.path.abspath(__file__))
-    stl_dir = os.path.abspath(args.out or os.path.join(here, "stl"))
+    stl_dir = os.path.abspath(args.out or os.path.join(here, "stl" + suffix))
     os.makedirs(stl_dir, exist_ok=True)
 
-    body = build_body(P)
-    lid = build_lid(P)
-    body_l, body_r = body_halves(P, body)
-    lid_l, lid_r = lid_halves(P, lid)
-    knob = build_knob(P)
-    fit = build_fit_test(P)
+    body = build_body(p)
+    lid = build_lid(p)
+    body_l, body_r = body_halves(p, body)
+    lid_l, lid_r = lid_halves(p, lid)
+    knob = build_knob(p)
+    fit = build_fit_test(p)
 
     parts = (("body_left", body_l), ("body_right", body_r),
              ("lid_left", lid_l), ("lid_right", lid_r),
@@ -465,9 +490,9 @@ def main():
               f"bbox={b[1][0]-b[0][0]:.1f}x{b[1][1]-b[0][1]:.1f}x{b[1][2]-b[0][2]:.1f}")
 
     lid_lp = lid_l.copy()
-    lid_lp.apply_transform(lid_print_transform(P))
+    lid_lp.apply_transform(lid_print_transform(p))
     lid_rp = lid_r.copy()
-    lid_rp.apply_transform(lid_print_transform(P))
+    lid_rp.apply_transform(lid_print_transform(p))
 
     for name, m in (("body_left", body_l), ("body_right", body_r),
                     ("lid_left", lid_lp), ("lid_right", lid_rp),
@@ -475,15 +500,15 @@ def main():
         m.export(os.path.join(stl_dir, f"{name}.stl"))
 
     if not args.stl_only:
-        renders = os.path.join(here, "renders")
+        renders = os.path.join(here, "renders" + suffix)
         os.makedirs(renders, exist_ok=True)
-        render(build_assembly(P, [body_l, body_r], [lid_l, lid_r], knob),
+        render(build_assembly(p, [body_l, body_r], [lid_l, lid_r], knob),
                os.path.join(renders, "assembled.png"), yaw=-24, pitch=40)
-        render(build_assembly(P, [body_l, body_r], [lid_l, lid_r], knob, exploded=True),
+        render(build_assembly(p, [body_l, body_r], [lid_l, lid_r], knob, exploded=True),
                os.path.join(renders, "exploded.png"), yaw=-26, pitch=38)
         render([(body_l, "#d8d2c2"), (body_r, "#d8d2c2"),
-                (lid_assembly(P, lid_l), "#c9c1ae"),
-                (lid_assembly(P, lid_r), "#c9c1ae")],
+                (lid_assembly(p, lid_l), "#c9c1ae"),
+                (lid_assembly(p, lid_r), "#c9c1ae")],
                os.path.join(renders, "connectors.png"), yaw=152, pitch=22)
         render([(body_l, "#d8d2c2"), (body_r, "#d8d2c2")],
                os.path.join(renders, "interior.png"), yaw=-12, pitch=62)

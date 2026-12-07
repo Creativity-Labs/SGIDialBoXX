@@ -1,36 +1,46 @@
 /*
- * dialbox_sgi.ino
+ * dialbox_sgi.ino — SGI Dial Box emulator (8 dials, 8 buttons, 8 RGB LEDs)
  * -------------------------------------------------------------------
- * SGI Dial Box emulator: 8x KY-040 rotary encoders (8 dials) plus the
- * 8 integrated push buttons, presented to a Silicon Graphics
- * workstation as the classic "dials" peripheral on a 9600 8N1 line.
+ * Boards:
+ *   ESP32-WROOM-32  : 8x KY-040 + PCF8574 buttons + WS2812B on GPIO12
+ *   Arduino Mega2560: 8x KY-040 + direct buttons + WS2812B on D30,
+ *                     Serial1 (D18/D19) to the MAX3232
  *
- * The 8 buttons are read through a PCF8574 I2C expander, because 8
- * encoders already use 16 GPIOs.
- *
- * Wire protocol (Danaher/SGI DLS80 family):
- *
+ * SGI protocol (Danaher/SGI DLS80 family):
  *   host -> box : 20 50 00 FF              (initialize)
- *   box  -> host: 0x30+d  hi  lo           (dial d, absolute position,
- *                                           signed 16 bit big-endian)
- *   box  -> host: 0xC0+n                   (button n pressed)
- *   box  -> host: 0xE0+n                   (button n released)
- *
- * Hardware: ESP32 DevKitC (WROOM-32), PCF8574 at 0x20, MAX3232 (3.3 V)
- * as DCE on a female DE-9, straight cable to the SGI EIA-232 port.
+ *   box  -> host: 0x30+d  hi  lo           (dial d, absolute int16 BE)
+ *   box  -> host: 0xC0+n / 0xE0+n          (button n pressed / released)
  * -------------------------------------------------------------------
  */
 
 #include <Arduino.h>
-#include <Wire.h>
-#include <driver/gpio.h>
+#include <stdarg.h>
+#include <Adafruit_NeoPixel.h>
 #include "config.h"
 
-#if TEST_MODE == 0
-#include <WiFi.h>
+#if defined(ARDUINO_ARCH_ESP32)
+  #include <Wire.h>
+  #include <driver/gpio.h>
+  #include <WiFi.h>
+  HardwareSerial SgiSerial(2);
+  #define SGI SgiSerial
+#else
+  #define SGI Serial1
 #endif
 
-HardwareSerial SgiSerial(SGI_UART_NUM);
+Adafruit_NeoPixel strip(N_LEDS, LED_DATA_PIN, NEO_GRB + NEO_KHZ800);
+
+/* ------------------------------------------------------------------ */
+/*  Log helper (Serial.printf is not available on AVR)                 */
+/* ------------------------------------------------------------------ */
+static void logf(const char *fmt, ...) {
+  char buf[96];
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(buf, sizeof(buf), fmt, ap);
+  va_end(ap);
+  Serial.print(buf);
+}
 
 /* ------------------------------------------------------------------ */
 /*  Quadrature decoder                                                 */
@@ -43,6 +53,7 @@ static const int8_t QDEC[16] = {
 };
 
 struct Encoder {
+  uint8_t idx;
   uint8_t pinA;
   uint8_t pinB;
   bool    invert;
@@ -55,44 +66,73 @@ struct Encoder {
 
 static Encoder enc[N_ENCODERS];
 
-/* buttons: one bit per button, 1 = pressed */
 static bool     btnLast[N_BUTTONS];
 static bool     btnStable[N_BUTTONS];
 static uint32_t btnChangedAt[N_BUTTONS];
 
+static uint32_t ledFlashUntil[N_LEDS];
+static int32_t  ledLastPos[N_LEDS];
+
 static const uint8_t INIT_SEQ[] = {0x20, 0x50};
 static uint8_t initIdx = 0;
 
-static inline bool pinHasPullup(uint8_t p) { return p < 34 || p > 39; }
-
-static inline uint8_t readAB(const Encoder &e) {
-  return (uint8_t)((gpio_get_level((gpio_num_t)e.pinA) << 1) |
-                   gpio_get_level((gpio_num_t)e.pinB));
+static inline void encUpdate(uint8_t i, uint8_t s) {
+  int8_t d = QDEC[((enc[i].last & 0x03) << 2) | s];
+  enc[i].last = s;
+  enc[i].raw += d;
 }
 
+static inline uint8_t readAB(uint8_t pinA, uint8_t pinB) {
+#if defined(ARDUINO_ARCH_ESP32)
+  return (uint8_t)((gpio_get_level((gpio_num_t)pinA) << 1) |
+                   gpio_get_level((gpio_num_t)pinB));
+#else
+  return (uint8_t)((digitalRead(pinA) << 1) | digitalRead(pinB));
+#endif
+}
+
+#if defined(ARDUINO_ARCH_ESP32)
 static void IRAM_ATTR onEncoderEdge(void *arg) {
   Encoder *e = static_cast<Encoder *>(arg);
-  uint8_t s = (uint8_t)((gpio_get_level((gpio_num_t)e->pinA) << 1) |
-                        gpio_get_level((gpio_num_t)e->pinB));
-  int8_t d = QDEC[((e->last & 0x03) << 2) | s];
-  e->last = s;
-  e->raw += d;
+  uint8_t s = readAB(e->pinA, e->pinB);
+  encUpdate(e->idx, s);
 }
+#else
+/* 4 kHz polling of the 16 encoder lines: PINF = A0..A7, PINK = A8..A15 */
+ISR(TIMER1_COMPA_vect) {
+  uint8_t pf = PINF;
+  uint8_t pk = PINK;
+  for (uint8_t i = 0; i < 4; ++i) {
+    uint8_t v = (uint8_t)((pf >> (2 * i)) & 0x03);
+    encUpdate(i, (uint8_t)(((v & 1) << 1) | (v >> 1)));
+  }
+  for (uint8_t i = 0; i < 4; ++i) {
+    uint8_t v = (uint8_t)((pk >> (2 * i)) & 0x03);
+    encUpdate(i + 4, (uint8_t)(((v & 1) << 1) | (v >> 1)));
+  }
+}
+#endif
 
 /* ------------------------------------------------------------------ */
-/*  PCF8574 buttons                                                    */
+/*  Buttons                                                            */
 /* ------------------------------------------------------------------ */
+#if USE_PCF8574
 static bool pcfInit() {
   Wire.beginTransmission((uint8_t)PCF8574_ADDR);
-  Wire.write((uint8_t)0xFF);            /* all pins high = inputs */
+  Wire.write((uint8_t)0xFF);
   return Wire.endTransmission() == 0;
 }
+#endif
 
 static bool readButtonMask(uint8_t &mask) {
+#if USE_PCF8574
   if (Wire.requestFrom((uint8_t)PCF8574_ADDR, (uint8_t)1) != 1) return false;
   int v = Wire.read();
   if (v < 0) return false;
-  mask = (uint8_t)~v;                   /* active low -> 1 = pressed */
+  mask = (uint8_t)~v;
+#else
+  mask = (uint8_t)~PINA;          /* D22..D29, active low */
+#endif
   return true;
 }
 
@@ -104,12 +144,12 @@ static void sendDial(uint8_t dial, int16_t value) {
   f[0] = (uint8_t)(DIAL_REPORT_BASE + dial);
   f[1] = (uint8_t)((uint16_t)value >> 8);
   f[2] = (uint8_t)((uint16_t)value & 0xFF);
-  SgiSerial.write(f, sizeof(f));
+  SGI.write(f, sizeof(f));
 }
 
 static void sendButton(uint8_t button, bool pressed) {
   uint8_t b = (uint8_t)((pressed ? BTN_PRESS_BASE : BTN_RELEASE_BASE) + button);
-  SgiSerial.write(&b, 1);
+  SGI.write(&b, 1);
 }
 
 static void reportAllDials() {
@@ -129,24 +169,25 @@ static void handleInit() {
   for (uint8_t i = 0; i < N_ENCODERS; ++i) {
     noInterrupts();
     enc[i].raw  = 0;
-    enc[i].last = readAB(enc[i]);
+    enc[i].last = readAB(enc[i].pinA, enc[i].pinB);
     interrupts();
     enc[i].lastRaw = 0;
     enc[i].frac    = 0;
     enc[i].pos     = 0;
+    ledLastPos[i]  = 0;
   }
 #endif
 
 #if SEND_INIT_ACK
-  SgiSerial.write((uint8_t)0x20);
+  SGI.write((uint8_t)0x20);
 #endif
 
   reportAllDials();
 }
 
 static void serviceSerial() {
-  while (SgiSerial.available() > 0) {
-    uint8_t b = (uint8_t)SgiSerial.read();
+  while (SGI.available() > 0) {
+    uint8_t b = (uint8_t)SGI.read();
     if (b == INIT_SEQ[initIdx]) {
       if (++initIdx == sizeof(INIT_SEQ)) {
         initIdx = 0;
@@ -205,6 +246,7 @@ static void updateButtons() {
     if (now - btnChangedAt[i] < BTN_DEBOUNCE_MS) continue;
 
     btnStable[i] = pressed;
+    if (pressed) ledFlashUntil[i] = now + LED_FLASH_MS;
 #if TEST_MODE == 0
     sendButton(i, pressed);
 #endif
@@ -212,60 +254,133 @@ static void updateButtons() {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Setup / loop                                                       */
+/*  RGB LEDs                                                           */
 /* ------------------------------------------------------------------ */
+static void setupLeds() {
+  strip.begin();
+  strip.setBrightness(LED_BRIGHTNESS);
+  strip.clear();
+  strip.show();
+
+  /* boot sweep */
+  for (uint8_t i = 0; i < N_LEDS; ++i) {
+    strip.setPixelColor(i, strip.ColorHSV((uint16_t)i * 8192, 255, 180));
+    strip.show();
+    delay(45);
+  }
+  delay(120);
+  strip.clear();
+  strip.show();
+}
+
+static void updateLeds() {
+  uint32_t now = millis();
+  for (uint8_t i = 0; i < N_LEDS; ++i) {
+    if (ledFlashUntil[i] > now) {
+      strip.setPixelColor(i, strip.Color(255, 255, 255));
+      continue;
+    }
+    int32_t p = enc[i].pos;
+    int32_t d = p - ledLastPos[i];
+    if (d < 0) d = -d;
+    ledLastPos[i] = p;
+
+    uint8_t hue = (uint8_t)((p * 4) & 0xFF);          /* colour follows the dial */
+    int32_t val = LED_VAL_MIN + d * 24;
+    if (val > LED_VAL_MAX) val = LED_VAL_MAX;
+    strip.setPixelColor(i, strip.ColorHSV((uint16_t)hue * 257, 255, (uint8_t)val));
+  }
+  strip.show();
+}
+
+/* ------------------------------------------------------------------ */
+/*  Setup                                                              */
+/* ------------------------------------------------------------------ */
+static void setupEncoders() {
+  for (uint8_t i = 0; i < N_ENCODERS; ++i) {
+    enc[i].idx = i;
+    enc[i].pinA = ENCODERS[i].a;
+    enc[i].pinB = ENCODERS[i].b;
+    enc[i].invert = (DIAL_SIGN[i] < 0);
+#if defined(ARDUINO_ARCH_ESP32)
+    pinMode(enc[i].pinA, (enc[i].pinA < 34) ? INPUT_PULLUP : INPUT);
+    pinMode(enc[i].pinB, (enc[i].pinB < 34) ? INPUT_PULLUP : INPUT);
+#else
+    pinMode(enc[i].pinA, INPUT_PULLUP);
+    pinMode(enc[i].pinB, INPUT_PULLUP);
+#endif
+    enc[i].last = readAB(enc[i].pinA, enc[i].pinB);
+  }
+
+#if defined(ARDUINO_ARCH_ESP32)
+  for (uint8_t i = 0; i < N_ENCODERS; ++i) {
+    attachInterruptArg(digitalPinToInterrupt(enc[i].pinA), onEncoderEdge, &enc[i], CHANGE);
+    attachInterruptArg(digitalPinToInterrupt(enc[i].pinB), onEncoderEdge, &enc[i], CHANGE);
+  }
+#else
+  /* Timer1, CTC, 4 kHz: 16 MHz / 4000 -> OCR1A = 3999 */
+  noInterrupts();
+  TCCR1A = 0;
+  TCCR1B = 0;
+  TCNT1  = 0;
+  OCR1A  = 3999;
+  TCCR1B = (1 << WGM12) | (1 << CS10);
+  TIMSK1 = (1 << OCIE1A);
+  interrupts();
+#endif
+}
+
+static void setupButtons() {
+#if USE_PCF8574
+  Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
+  Wire.setClock(100000);
+  if (!pcfInit()) logf("[i2c] PCF8574 at 0x%02X NOT FOUND\n", PCF8574_ADDR);
+#else
+  for (uint8_t i = 0; i < N_BUTTONS; ++i) pinMode(BUTTON_FIRST_PIN + i, INPUT_PULLUP);
+#endif
+
+  uint8_t mask = 0;
+  if (readButtonMask(mask)) {
+    for (uint8_t i = 0; i < N_BUTTONS; ++i)
+      btnLast[i] = btnStable[i] = ((mask >> i) & 1) != 0;
+  }
+}
+
+static void setupSgi() {
+#if defined(ARDUINO_ARCH_ESP32)
+  SGI.begin(SGI_BAUD, SERIAL_8N1, SGI_RX_PIN, SGI_TX_PIN);
+#else
+  SGI.begin(SGI_BAUD);
+#endif
+}
+
 void setup() {
-#if TEST_MODE == 0
+#if defined(ARDUINO_ARCH_ESP32)
   WiFi.mode(WIFI_OFF);
 #endif
 
   Serial.begin(115200);
-  delay(50);
-  Serial.printf("\n[%s] SGI dial box v%s · %d dials · test mode %d\n",
-                __FILE__, FW_VERSION, N_ENCODERS, TEST_MODE);
+  delay(100);
+  logf("\nSGI dial box v%s | %s | %d dials | test %d\n",
+       FW_VERSION, BOARD_NAME, N_ENCODERS, TEST_MODE);
 
-  Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
-  Wire.setClock(100000);
-  bool pcf = pcfInit();
-  Serial.printf("[i2c] PCF8574 at 0x%02X: %s\n", PCF8574_ADDR,
-                pcf ? "ok" : "NOT FOUND");
-
-  for (uint8_t i = 0; i < N_ENCODERS; ++i) {
-    const EncoderPins &p = ENCODERS[i];
-    enc[i].pinA   = p.a;
-    enc[i].pinB   = p.b;
-    enc[i].invert = (DIAL_SIGN[i] < 0);
-
-    pinMode(p.a, pinHasPullup(p.a) ? INPUT_PULLUP : INPUT);
-    pinMode(p.b, pinHasPullup(p.b) ? INPUT_PULLUP : INPUT);
-
-    enc[i].last = readAB(enc[i]);
-    attachInterruptArg(digitalPinToInterrupt(p.a), onEncoderEdge, &enc[i], CHANGE);
-    attachInterruptArg(digitalPinToInterrupt(p.b), onEncoderEdge, &enc[i], CHANGE);
-  }
-
-  uint8_t mask = 0;
-  if (readButtonMask(mask)) {
-    for (uint8_t i = 0; i < N_BUTTONS; ++i) {
-      btnLast[i] = btnStable[i] = ((mask >> i) & 1) != 0;
-    }
-  }
+  setupSgi();
+  setupEncoders();
+  setupButtons();
+  setupLeds();
 
   pinMode(STATUS_LED_PIN, OUTPUT);
-
-#if TEST_MODE != 1
-  SgiSerial.begin(SGI_BAUD, SERIAL_8N1, SGI_RX_PIN, SGI_TX_PIN);
-#endif
 }
 
+/* ------------------------------------------------------------------ */
+/*  Loop                                                               */
+/* ------------------------------------------------------------------ */
 void loop() {
-  static uint32_t tLed = 0;
+  static uint32_t tLed = 0, tDials = 0, tButtons = 0, tLeds = 0;
 
 #if TEST_MODE == 1
-  /* Encoder + button console: raw edges, detents, button mask. */
-  static uint32_t tPrint = 0, tBtn = 0;
-  if (millis() - tBtn >= 5) { tBtn = millis(); updateButtons(); }
-
+  static uint32_t tPrint = 0;
+  if (millis() - tButtons >= 5) { tButtons = millis(); updateButtons(); }
   if (millis() - tPrint >= 100) {
     tPrint = millis();
     Serial.print(millis());
@@ -274,43 +389,38 @@ void loop() {
       noInterrupts();
       raw = enc[i].raw;
       interrupts();
-      Serial.printf(",%ld", (long)raw);
+      Serial.print(','); Serial.print((long)raw);
     }
     for (uint8_t i = 0; i < N_ENCODERS; ++i) {
-      Serial.printf(",%ld", (long)(enc[i].raw / EDGES_PER_DETENT));
+      Serial.print(','); Serial.print((long)(enc[i].raw / EDGES_PER_DETENT));
     }
     uint8_t bm = 0;
     for (uint8_t i = 0; i < N_BUTTONS; ++i) if (btnStable[i]) bm |= (1u << i);
-    Serial.printf(",0x%02X\n", bm);
+    Serial.print(",0x");
+    if (bm < 16) Serial.print('0');
+    Serial.println(bm, HEX);
   }
 
 #elif TEST_MODE == 2
-  /* RS-232 generator: dial 0 ramps 0..20 and back, one step per 100 ms. */
   static uint32_t tSeq = 0;
   static int16_t  v = 0;
   static int8_t   dir = 1;
   if (millis() - tSeq >= 100) {
     tSeq = millis();
     sendDial(0, v);
-    Serial.printf("[sgi] dial0=%d\n", v);
+    Serial.print(F("[sgi] dial0=")); Serial.println(v);
     v += dir;
     if (v >= 20 || v <= 0) dir = -dir;
   }
 
 #else
-  static uint32_t tDials = 0, tButtons = 0;
-
   serviceSerial();
 
-  if (millis() - tDials >= 3) {
-    tDials = millis();
-    updateDials();
-  }
-  if (millis() - tButtons >= 5) {
-    tButtons = millis();
-    updateButtons();
-  }
+  if (millis() - tDials >= 3)   { tDials = millis();   updateDials(); }
+  if (millis() - tButtons >= 5) { tButtons = millis(); updateButtons(); }
 #endif
+
+  if (millis() - tLeds >= 33) { tLeds = millis(); updateLeds(); }
 
   if (millis() - tLed >= 500) {
     tLed = millis();

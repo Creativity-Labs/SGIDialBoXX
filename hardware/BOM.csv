@@ -1,9 +1,11 @@
 Qty,Ref,Valore / Parte,Note
-6,ENC1-ENC6,KY-040 rotary encoder module,"CLK/DT/SW, 10k pull-up onboard, alimentare a 3.3 V"
+8,ENC1-ENC8,KY-040 rotary encoder module,"CLK/DT/SW, 10k pull-up onboard, alimentare a 3.3 V"
 1,U1,ESP32-DevKitC v4 (ESP32-WROOM-32 38 pin),"no WROVER: GPIO16/17 sono PSRAM"
 1,U2,MAX3232CPE (DIP-16) o MAX3232CSE (SOIC),"3.3 V, condensatori charge-pump 100 nF"
 1,J1,DE-9 femmina da pannello (DCE),flangia 30.8 x 12.5 mm
+1,U3,PCF8574 module (indirizzo 0x20),8 pulsanti integrati
 1,PCB1,perfboard 50 x 35 mm,per MAX3232 e passivi
+2,R9-R10,4.7 kohm,pull-up I2C SDA/SCL
 1,C1,100 nF ceramico,tra pin 1 e 3 di U2
 1,C2,100 nF ceramico,tra pin 4 e 5 di U2
 1,C3,100 nF ceramico,V+ (pin 2) verso GND
@@ -15,9 +17,9 @@ Qty,Ref,Valore / Parte,Note
 2,R5-R6,10 kohm (opzionali),pull-up di riserva per ENC6_A/ENC6_B
 2,R7-R8,10 kohm (opzionali),pull-up di riserva per BTN4/BTN5
 6,C7-C12,100 nF (opzionali),decoupling locale su ogni modulo encoder
-1,BOX,Guscio stampato in 3D,"body.stl + lid.stl, vedi enclosure/"
-6,KNOB,Manopole stampate,"knob.stl x6"
-6,M3-3,Grano M3 x 4-5 mm,serraggio manopole
+1,BOX,Guscio stampato in 3D,"body_left/right + lid_left/right, vedi enclosure/"
+8,KNOB,Manopole stampate,"knob.stl x8"
+8,M3-3,Grano M3 x 4-5 mm,serraggio manopole
 4,M3-1,M3 x 12 viti a testa svasata,chiusura coperchio
 4,M3-2,M3 inserti termici 4.2 x 5 mm,nei 4 boss del corpo
 1,FT,4 piedini in gomma adesivi,Ø10 mm

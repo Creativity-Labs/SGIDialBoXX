@@ -35,14 +35,14 @@ from trimesh.transformations import rotation_matrix, translation_matrix
 # ---------------------------------------------------------------------------
 @dataclass
 class P:
-    W: float = 215.0          # width: 6 knobs x 32 mm + margins
+    W: float = 264.0          # width: 8 knobs x 32 mm + 2 x 20 mm margins
     D: float = 85.0           # depth
     HF: float = 40.0          # wall height at the front
     TILT_DEG: float = 15.0    # panel tilt
     T: float = 2.4            # wall and bottom thickness
     CHAMFER: float = 8.0      # vertical corner chamfer
 
-    N: int = 6
+    N: int = 8
     PITCH: float = 32.0
     HOLE_D: float = 7.5
     KNOB_D: float = 28.0
@@ -58,7 +58,7 @@ class P:
     SCREW_D: float = 3.4      # M3 clearance
     CSK_D: float = 6.6        # M3 countersink
 
-    DB9_X: float = 122.0
+    DB9_X: float = 100.0
     DB9_Z: float = 31.0
     DB9_CUT_W: float = 17.0   # clears the D shell only
     DB9_CUT_H: float = 9.8
@@ -193,6 +193,12 @@ def build_body(p: P) -> trimesh.Trimesh:
                   box_at(52.0, 38.1, 2.2, mx, my, p.T + 1.0))
     body = union(body, frame2)
 
+    # PCF8574 module bay (8 buttons)
+    pcf_x, pcf_y = 70.0, 52.0
+    frame3 = diff(box_at(30.0, 22.0, 2.0, pcf_x, pcf_y, p.T + 1.0),
+                  box_at(26.0, 18.1, 2.2, pcf_x, pcf_y, p.T + 1.0))
+    body = union(body, frame3)
+
     # DE-9: D-shell cut-out + flange holes at +/-12.7 mm
     body = diff(body,
                 box_at(p.DB9_CUT_W, 8.0, p.DB9_CUT_H, p.DB9_X, p.D, p.DB9_Z),
@@ -272,6 +278,53 @@ def build_fit_test(p: P) -> trimesh.Trimesh:
 # ---------------------------------------------------------------------------
 # Assembly & renders
 # ---------------------------------------------------------------------------
+def cut_half(mesh, x0, x1, p: P) -> trimesh.Trimesh:
+    box = box_at(x1 - x0, 4 * p.D, 4 * p.HB,
+                 (x0 + x1) / 2, p.D / 2, p.HB / 2)
+    return inter(mesh, box)
+
+
+def dovetail(x0, x1, yc, w0, w1, z0, z1) -> trimesh.Trimesh:
+    pts = [(x0, yc - w0 / 2), (x1, yc - w1 / 2),
+           (x1, yc + w1 / 2), (x0, yc + w0 / 2)]
+    return prism(pts, z0, z1 - z0)
+
+
+def body_halves(p: P, body):
+    """Cut the body at mid-width and add a vertical dovetail at the seam."""
+    left = cut_half(body, -50, p.W / 2, p)
+    right = cut_half(body, p.W / 2, p.W + 50, p)
+
+    left = union(left, dovetail(p.W / 2 - 3, p.W / 2 + 10, 42.0,
+                                8.0, 11.0, p.T, 22.0))
+    right = union(right, box_at(12.0, 20.0, 21.6,
+                                p.W / 2 + 6.0, 42.0, p.T + 10.8))
+    right = diff(right, dovetail(p.W / 2 - 3.2, p.W / 2 + 10.4, 42.0,
+                                 8.5, 11.5, p.T - 0.2, 24.2))
+
+    # cable pass-through at the bottom of the seam
+    notch = box_at(14.0, 10.0, 12.0, p.W / 2, 66.0, p.T + 6.0)
+    return diff(left, notch), diff(right, notch)
+
+
+def cyl_x(r, h, cx, cy, cz, sections=32):
+    m = trimesh.creation.cylinder(radius=r, height=h, sections=sections)
+    m.apply_transform(rotation_matrix(math.pi / 2, [0, 1, 0]))
+    return m.apply_translation((cx, cy, cz))
+
+
+def lid_halves(p: P, lid):
+    """Cut the lid at mid-width and add two hidden alignment pins."""
+    left = cut_half(lid, -50, p.W / 2, p)
+    right = cut_half(lid, p.W / 2, p.W + 50, p)
+    for yc in (10.0, 78.0):
+        pin = cyl_x(1.0, 10.0, p.W / 2, yc, 1.5)
+        hole = cyl_x(1.2, 10.0, p.W / 2 + 2.0, yc, 1.5)
+        left = union(left, pin)
+        right = diff(right, hole)
+    return left, right
+
+
 def lid_assembly_matrix(p: P) -> np.ndarray:
     return translation_matrix((0, 0, p.HF)) @ rotation_matrix(p.theta, [1, 0, 0])
 
@@ -282,15 +335,16 @@ def lid_assembly(p: P, lid):
     return m
 
 
-def build_assembly(p: P, body, lid, knob, exploded=False):
+def build_assembly(p: P, bodies, lids, knob, exploded=False):
     T = lid_assembly_matrix(p)
-    out = [(body, "#d8d2c2")]
+    out = [(m, "#d8d2c2") for m in bodies]
 
-    lid_a = lid.copy()
-    lid_a.apply_transform(T)
-    if exploded:
-        lid_a.apply_translation((0, 0, 75))
-    out.append((lid_a, "#c9c1ae"))
+    for lid in lids:
+        lid_a = lid.copy()
+        lid_a.apply_transform(T)
+        if exploded:
+            lid_a.apply_translation((0, 0, 75))
+        out.append((lid_a, "#c9c1ae"))
 
     for x in knob_xs(p):
         k = knob.copy()
@@ -396,33 +450,42 @@ def main():
 
     body = build_body(P)
     lid = build_lid(P)
+    body_l, body_r = body_halves(P, body)
+    lid_l, lid_r = lid_halves(P, lid)
     knob = build_knob(P)
     fit = build_fit_test(P)
 
-    for name, m in (("body", body), ("lid", lid), ("knob", knob), ("fit", fit)):
+    parts = (("body_left", body_l), ("body_right", body_r),
+             ("lid_left", lid_l), ("lid_right", lid_r),
+             ("knob", knob), ("fit", fit))
+    for name, m in parts:
         b = m.bounds
-        print(f"{name:5s} watertight={m.is_watertight} "
+        print(f"{name:10s} watertight={m.is_watertight} "
               f"vol={m.volume / 1000:7.1f} cm3  tris={len(m.faces):6d}  "
               f"bbox={b[1][0]-b[0][0]:.1f}x{b[1][1]-b[0][1]:.1f}x{b[1][2]-b[0][2]:.1f}")
 
-    lid_print = lid.copy()
-    lid_print.apply_transform(lid_print_transform(P))
+    lid_lp = lid_l.copy()
+    lid_lp.apply_transform(lid_print_transform(P))
+    lid_rp = lid_r.copy()
+    lid_rp.apply_transform(lid_print_transform(P))
 
-    body.export(os.path.join(stl_dir, "body.stl"))
-    lid_print.export(os.path.join(stl_dir, "lid.stl"))
-    knob.export(os.path.join(stl_dir, "knob.stl"))
-    fit.export(os.path.join(stl_dir, "fit_test.stl"))
+    for name, m in (("body_left", body_l), ("body_right", body_r),
+                    ("lid_left", lid_lp), ("lid_right", lid_rp),
+                    ("knob", knob), ("fit_test", fit)):
+        m.export(os.path.join(stl_dir, f"{name}.stl"))
 
     if not args.stl_only:
         renders = os.path.join(here, "renders")
         os.makedirs(renders, exist_ok=True)
-        render(build_assembly(P, body, lid, knob),
+        render(build_assembly(P, [body_l, body_r], [lid_l, lid_r], knob),
                os.path.join(renders, "assembled.png"), yaw=-24, pitch=40)
-        render(build_assembly(P, body, lid, knob, exploded=True),
+        render(build_assembly(P, [body_l, body_r], [lid_l, lid_r], knob, exploded=True),
                os.path.join(renders, "exploded.png"), yaw=-26, pitch=38)
-        render([(body, "#d8d2c2"), (lid_assembly(P, lid), "#c9c1ae")],
+        render([(body_l, "#d8d2c2"), (body_r, "#d8d2c2"),
+                (lid_assembly(P, lid_l), "#c9c1ae"),
+                (lid_assembly(P, lid_r), "#c9c1ae")],
                os.path.join(renders, "connectors.png"), yaw=152, pitch=22)
-        render([(body, "#d8d2c2")],
+        render([(body_l, "#d8d2c2"), (body_r, "#d8d2c2")],
                os.path.join(renders, "interior.png"), yaw=-12, pitch=62)
         print("renders ->", renders)
 

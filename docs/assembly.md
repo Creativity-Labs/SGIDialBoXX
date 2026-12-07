@@ -24,9 +24,11 @@ Seguire [enclosure/README.md](../enclosure/README.md). Riassunto:
 
 | Parte | Qtà |
 |---|---|
-| `body.stl` | 1 |
-| `lid.stl` | 1 |
-| `knob.stl` | 6 |
+| `body_left.stl` | 1 |
+| `body_right.stl` | 1 |
+| `lid_left.stl` | 1 |
+| `lid_right.stl` | 1 |
+| `knob.stl` | 8 |
 | `fit_test.stl` | 1 (provino) |
 
 Stampare **prima** il provino e verificare che il bushing M7 entri nel foro da 7,5 mm e
@@ -49,17 +51,20 @@ Schema di colore consigliato per il fascio:
 | B / DT | verde | GPIO della tabella |
 | SW | giallo | GPIO del pulsante |
 
-| Encoder | A | B | SW |
+| Encoder | A | B | Pulsante |
 |---|---|---|---|
-| ENC1 | GPIO32 | GPIO33 | GPIO21 |
-| ENC2 | GPIO25 | GPIO26 | GPIO22 |
-| ENC3 | GPIO27 | GPIO14 | GPIO23 |
-| ENC4 | GPIO13 | GPIO4  | GPIO36 |
-| ENC5 | GPIO18 | GPIO19 | GPIO39 |
-| ENC6 | GPIO34 | GPIO35 | GPIO15 |
+| ENC1 | GPIO32 | GPIO33 | PCF P0 |
+| ENC2 | GPIO25 | GPIO26 | PCF P1 |
+| ENC3 | GPIO27 | GPIO14 | PCF P2 |
+| ENC4 | GPIO13 | GPIO4  | PCF P3 |
+| ENC5 | GPIO18 | GPIO19 | PCF P4 |
+| ENC6 | GPIO34 | GPIO35 | PCF P5 |
+| ENC7 | GPIO36 | GPIO39 | PCF P6 |
+| ENC8 | GPIO23 | GPIO15 | PCF P7 |
 
 Note pratiche:
 
+- I pin **SW non vanno all'ESP32**: finiscono su P0…P7 del PCF8574.
 - Tenere il fascio **3V3/GND** comune e portarlo ai moduli con derivazioni corte.
 - Saldare un **100 nF** tra `+` e `GND` su ogni modulo (opzionale ma consigliato).
 - Lunghezza filo ~20 cm dal modulo alla scheda; intrecciare A/B con GND se il cavo supera 30 cm.
@@ -86,6 +91,19 @@ Condensatori: C1 tra 1–3, C2 tra 4–5, C3 da V+ a GND, C4 da V− a GND, C5 s
 di bulk sul 3V3.
 
 > Usare la versione **MAX3232** (3,3 V) e condensatori da 0,1 µF. La versione "E" richiede 1 µF.
+
+### 3.1 PCF8574 (8 pulsanti)
+
+| PCF8574 | Collegamento |
+|---|---|
+| P0…P7 | SW di ENC1…ENC8 |
+| SDA | GPIO21, pull-up 4,7 k a 3V3 |
+| SCL | GPIO22, pull-up 4,7 k a 3V3 |
+| VDD / GND | 3V3 / GND |
+| A0–A2 | GND (indirizzo 0x20) |
+
+I moduli KY-040 hanno già il pull-up da 10 k sul pin SW: il PCF legge 1 a pulsante aperto e 0
+quando premuto. Il firmware configura i pin in ingresso scrivendo `0xFF` all'avvio.
 
 Il connettore DE-9 è **femmina** e va montato dal lato interno del pannello posteriore, con la
 flangia contro la parete. Il taglio è 17 × 9,8 mm, i fori a ±12,7 mm.
@@ -120,17 +138,19 @@ USB 5 V ──> DevKitC (5V) ──> 3V3 ──> encoder + MAX3232
 
 ## 5. Montaggio nel guscio
 
-1. Inserire i 4 inserti M3 nei boss del corpo.
-2. Montare i 6 encoder sul coperchio: bushing dal lato esterno, dado dal lato interno, PCB tra
-   le nervature.
-3. Fissare la perfboard nella baia posteriore destra.
-4. Fissare il DE-9 dal lato interno del pannello posteriore.
-5. Appoggiare la DevKitC nella culla (USB verso il foro posteriore) e fissarla con la fascetta
+1. Inserire i 4 inserti M3 nei boss (2 per metà del corpo).
+2. Unire le due metà del corpo: colla sulle facce di giunzione, infilare il tenone nella
+   mortasa, allineare il bordo e lasciar asciugare. Il passaggio cavi al centro resta aperto.
+3. Montare gli 8 encoder sul coperchio: bushing dal lato esterno, dado dal lato interno, PCB
+   tra le nervature. Unire le due metà del lid con i due tenoni ciechi.
+4. Fissare PCF8574 e perfboard MAX3232 nelle rispettive baie.
+5. Fissare il DE-9 dal lato interno del pannello posteriore.
+6. Appoggiare la DevKitC nella culla (USB verso il foro posteriore) e fissarla con la fascetta
    nei due intagli del fondo.
-6. Collegare i fasci encoder alla DevKitC secondo la tabella.
-7. **Prima di chiudere**, eseguire i test T1–T2 (sotto).
-8. Chiudere il coperchio con 4 viti M3 × 12.
-9. Infilare le manopole e serrare i grani M3.
+7. Collegare i fasci encoder e il PCF alla DevKitC secondo le tabelle.
+8. **Prima di chiudere**, eseguire i test T1–T2 (sotto).
+9. Appoggiare il coperchio sul bordo inclinato e avvitare le 4 viti M3 × 12.
+10. Infilare le 8 manopole e serrare i grani M3.
 
 ---
 
@@ -176,8 +196,8 @@ report iniziali e i movimenti.
 
 ### T5 — Stress
 
-- Tutte e 6 le manopole insieme per 30 s: nessun conteggio perso.
-- Tutti i pulsanti insieme: 6 eventi, nessuna raffica anomala.
+- Tutte e 8 le manopole insieme per 30 s: nessun conteggio perso.
+- Tutti gli 8 pulsanti insieme: 8 eventi, nessuna raffica anomala.
 - Scollegare/ricollegare il cavo a box acceso: il flusso riparte al prossimo init.
 
 ---
@@ -189,6 +209,7 @@ report iniziali e i movimenti.
 | Nessun report sul monitor | TX/RX invertiti o cavo null-modem | verificare pin 2/3 e usare cavo diritto |
 | Il monitor vede solo byte `0x00`/`0xFF` | baud errato o livello RS-232 assente | 9600 8N1, misurare TD-GND |
 | Una manopola va al contrario | fase A/B invertita | `DIAL_SIGN = -1` per quel canale |
+| Log: `PCF8574 ... NOT FOUND` | indirizzo o pull-up I2C | 0x20, 4,7 k su SDA/SCL, GND comune |
 | Salta conteggi | rimbalzi o RC insufficiente | aggiungere 100 nF sul modulo, controllare GND |
 | Pulsante sempre premuto | SW scambiato con GND | verificare il pin `SW` del modulo |
 | La SGI non vede il dial box | driver/porta non configurati | `eoe.sw.optinput`, Serial Devices → Dial Box |

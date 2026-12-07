@@ -1,7 +1,7 @@
 # Guscio 3D — dial box SGI
 
-Guscio a cuneo per 6 encoder KY-040, ESP32-DevKitC e MAX3232, pensato per essere stampato
-senza supporti su una stampante 220 × 220 mm.
+Guscio a cuneo per 8 encoder KY-040, ESP32-DevKitC, PCF8574 e MAX3232. È diviso in due metà
+per essere stampato senza supporti su una stampante **220 × 220 mm**.
 
 ![Assemblato](renders/assembled.png)
 
@@ -15,18 +15,23 @@ senza supporti su una stampante 220 × 220 mm.
 
 | File | Qtà | Descrizione |
 |---|---|---|
-| [`stl/body.stl`](stl/body.stl) | 1 | corpo a cuneo, fondo chiuso, 4 boss per inserti M3 |
-| [`stl/lid.stl`](stl/lid.stl) | 1 | pannello inclinato con 6 fori encoder e 5 nervature anti-rotazione |
-| [`stl/knob.stl`](stl/knob.stl) | 6 | manopola Ø28 × 15 mm per albero 6 mm D, grano M3 |
+| [`stl/body_left.stl`](stl/body_left.stl) | 1 | metà sinistra del corpo, con tenone a coda di rondine |
+| [`stl/body_right.stl`](stl/body_right.stl) | 1 | metà destra, con mortasa |
+| [`stl/lid_left.stl`](stl/lid_left.stl) | 1 | metà sinistra del pannello, 4 fori encoder + 2 tenoni |
+| [`stl/lid_right.stl`](stl/lid_right.stl) | 1 | metà destra del pannello, 4 fori encoder |
+| [`stl/knob.stl`](stl/knob.stl) | 8 | manopola Ø28 × 15 mm per albero 6 mm D, grano M3 |
 | [`stl/fit_test.stl`](stl/fit_test.stl) | 1 | provino 40 × 30 × 5: foro encoder e foro inserto M3 |
 
 Dimensioni di ingombro:
 
 | Parte | X × Y × Z (mm) |
 |---|---|
-| body | 215,0 × 85,0 × 62,8 |
-| lid (orientamento di stampa) | 215,0 × 88,0 × 7,0 |
+| body_left (con tenone) | 142,0 × 85,0 × 62,8 |
+| body_right | 132,0 × 85,0 × 62,8 |
+| lid_left (con tenoni) | 142,0 × 88,0 × 7,0 |
+| lid_right | 132,0 × 88,0 × 7,0 |
 | knob | 28,0 × 28,0 × 15,0 |
+| **assieme** | **264 × 85 × 63** |
 
 ---
 
@@ -43,7 +48,7 @@ Dimensioni di ingombro:
 | Brim | 5 mm sul body (impronta grande) |
 | Orientamento | body: fondo sul piatto · lid: faccia esterna sul piatto · knob: asse verticale |
 
-Stima: **~130 g** di filamento e **14–18 h** totali (body 10–13 h, lid 4–5 h, 6 knob ~1,5 h).
+Stima: **~160 g** di filamento e **16–20 h** totali (2 metà corpo 10–13 h, 2 metà lid 5–6 h, 8 knob ~2 h).
 Stampare prima `fit_test.stl` (10 min) per verificare le tolleranze della propria macchina.
 
 ---
@@ -54,8 +59,9 @@ Stampare prima `fit_test.stl` (10 min) per verificare le tolleranze della propri
 |---|---|
 | 4 | inserto termico M3 × 5 mm (Ø 4,2 mm) |
 | 4 | vite M3 × 12 a testa svasata |
-| 6 | grano M3 × 4–5 (manopole) |
+| 8 | grano M3 × 4–5 (manopole) |
 | 4 | piedino in gomma Ø 10 mm |
+| 1 | colla CA o epossidica (giunzione corpo) |
 
 Gli inserti si montano nei 4 boss interni con saldatore a 200 °C, senza forzare.
 
@@ -65,13 +71,17 @@ Gli inserti si montano nei 4 boss interni con saldatore a 200 °C, senza forzare
 
 1. **Provino.** Stampare `fit_test.stl`: il bushing M7 dell'encoder deve entrare nel foro da
    7,5 mm e l'inserto M3 nel foro da 4,2 mm. Se è troppo stretto, allargare con punta da 7,6 mm.
-2. **Inserti.** Inserire i 4 inserti M3 nei boss (lato interno del body), a filo con la sommità.
-3. **Encoder sul coperchio.** Togliere il dado dal KY-040, infilare il bushing dal lato
+2. **Inserti.** Inserire i 4 inserti M3 nei boss (2 per metà), a filo con la sommità.
+3. **Giunzione corpo.** Mettere la colla sulle facce di taglio, infilare il tenone della metà
+   sinistra nella mortasa della destra, allineare il bordo inferiore e lasciar asciugare.
+4. **Encoder sul coperchio.** Togliere il dado dal KY-040, infilare il bushing dal lato
    **esterno** del lid, avvitare il dado dal lato interno. Ruotare il PCB in modo che i due bordi
-   entrino tra le nervature: le 5 nervature impediscono la rotazione. Ripetere per tutti e 6.
-4. **Cablaggio.** Saldare 5 fili per encoder (3V3, GND, A, B, SW) seguendo la pin map del
-   [progetto](../docs/progetto-dialbox-sgi.md#3-mappa-pin). Fascetta o guaina termorestringente
-   sul fascio.
+   entrino tra le nervature: le 7 nervature impediscono la rotazione. Ripetere per tutti e 8.
+5. **Unione lid.** Infilare i due tenoni ciechi della metà sinistra nelle sedi della destra:
+   la faccia esterna resta continua.
+6. **Cablaggio.** Saldare 5 fili per encoder (3V3, GND, A, B, SW) seguendo la pin map del
+   [progetto](../docs/progetto-dialbox-sgi.md#3-mappa-pin). Gli SW vanno a P0…P7 del PCF8574.
+   Fascetta o guaina termorestringente sul fascio.
 5. **Scheda RS-232.** Montare MAX3232 e passivi sulla perfboard 50 × 35 e fissarla nella baia
    posteriore (lato destro). Il connettore DE-9 va avvitato dal lato interno del pannello
    posteriore: taglio 17 × 9,8 mm, fori flangia a ±12,7 mm.
@@ -113,10 +123,10 @@ Parametri principali in `P`:
 
 | Parametro | Default | Cosa cambia |
 |---|---|---|
-| `W`, `D` | 215, 85 | larghezza e profondità |
+| `W`, `D` | 264, 85 | larghezza e profondità |
 | `HF` | 40 | altezza parete frontale |
 | `TILT_DEG` | 15 | inclinazione pannello |
-| `N`, `PITCH` | 6, 32 | numero e passo manopole |
+| `N`, `PITCH` | 8, 32 | numero e passo manopole |
 | `KNOB_D`, `KNOB_H` | 28, 15 | manopola |
 | `RIB_W` | 6,4 | nervatura anti-rotazione (gap PCB 7 mm) |
 | `DB9_X`, `DB9_Z` | 122, 31 | posizione connettore |
@@ -129,7 +139,10 @@ Dopo una modifica rigenerare gli STL e controllare i bounding box stampati dal p
 ## Limiti noti
 
 - Modello **non ancora stampato**: le tolleranze vanno validate con `fit_test.stl`.
+- Le due metà del corpo vanno **incollate**; il coperchio si incastra e si avvita.
 - Le nervature assumono PCB encoder larghi 25 mm; moduli diversi richiedono `RIB_W` diverso.
+- Con `N=8` il corpo è 264 mm: se il piatto è più piccolo, ridurre `PITCH` o stampare in due metà
+  più corte modificando il punto di taglio nel sorgente.
 - La culla assume la DevKitC V4 (48,26 × 27,94 mm, **senza fori di montaggio**): le clone
   possono differire.
 - Il grano M3 della manopola richiede un cacciavite a brugola dal foro laterale: non serrare

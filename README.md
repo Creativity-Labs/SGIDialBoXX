@@ -1,6 +1,6 @@
-# SGI Dial Box — 6× KY-040 su ESP32
+# SGI Dial Box — 8× KY-040 su ESP32
 
-Emulatore del **dial and button box Silicon Graphics**: sei manopole KY-040 con pulsante
+Emulatore del **dial and button box Silicon Graphics**: otto manopole KY-040 con pulsante
 integrato, lette da un ESP32, presentate a una workstation SGI su **RS-232 9600 8N1** con il
 protocollo originale (`0x30+d` + posizione assoluta 16 bit big-endian, pulsanti `0xC0/0xE0`).
 
@@ -9,7 +9,7 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 
 ![Dial box assemblato](enclosure/renders/assembled.png)
 
-> **English summary** — A 6-knob SGI dial box emulator. An ESP32 reads six KY-040 encoders
+> **English summary** — An 8-knob SGI dial box emulator. An ESP32 reads six KY-040 encoders
 > and drives a MAX3232 RS-232 line with the original Danaher/SGI serial protocol. The repo
 > includes the schematic, reference firmware, a printable parametric enclosure (STL + Python
 > source) and a protocol monitor. Documentation is in Italian.
@@ -22,7 +22,7 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 |---|---|
 | Schema elettrico | ✅ rev A — [schematic.svg](hardware/schematic.svg) |
 | Firmware | ✅ reference, syntax check nei tre `TEST_MODE` |
-| Guscio 3D | ✅ STL + sorgente parametrico (non ancora stampato) |
+| Guscio 3D | ✅ STL in due metà + sorgente parametrico (non ancora stampato) |
 | Validazione su SGI reale | ⏳ da fare — piano di test in [docs/assembly.md](docs/assembly.md) |
 
 > **v0.1** — progetto completo, verificato staticamente (schema, self-test del decoder,
@@ -33,10 +33,10 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 
 ## Caratteristiche
 
-- 6 manopole → dial SGI 0–5, 6 pulsanti → button 0–5 (gli altri restano a zero).
+- 8 manopole → dial SGI 0–7, 8 pulsanti → button 0–7.
 - **Posizioni assolute**, non delta: un pacchetto perso non desincronizza il flusso.
-- Nessun componente esotico: ESP32 DevKitC, MAX3232, 6 KY-040, passivi. **35–60 €**.
-- Guscio a cuneo 215 × 85 × 63 mm, inclinazione pannello 15°, viti M3 e inserti termici.
+- Nessun componente esotico: ESP32 DevKitC, MAX3232, PCF8574, 8 KY-040, passivi. **40–65 €**.
+- Guscio a cuneo 264 × 85 × 63 mm stampato in due metà, inclinazione 15°, viti M3.
 - Tre modalità di bring-up: console encoder, generatore seriale, monitor Python.
 - Firmware senza Wi-Fi (disattivato), watchdog e LED di stato.
 
@@ -56,7 +56,7 @@ dialbox-sgi/
 │   └── gen_schematic.py
 ├── enclosure/
 │   ├── build_enclosure.py        # sorgente parametrico (body / lid / knob)
-│   ├── stl/                      # body.stl  lid.stl  knob.stl  fit_test.stl
+│   ├── stl/                      # body_left/right  lid_left/right  knob  fit_test
 │   ├── renders/
 │   └── README.md                 # settaggi di stampa e montaggio
 ├── firmware/dialbox_sgi/         # sketch Arduino ESP32
@@ -75,16 +75,19 @@ dialbox-sgi/
 
 Pin map (ESP32-WROOM-32, 38 pin):
 
-| Encoder | A / CLK | B / DT | SW |
+| Encoder | A / CLK | B / DT | Pulsante |
 |---|---|---|---|
-| ENC1 | GPIO32 | GPIO33 | GPIO21 |
-| ENC2 | GPIO25 | GPIO26 | GPIO22 |
-| ENC3 | GPIO27 | GPIO14 | GPIO23 |
-| ENC4 | GPIO13 | GPIO4  | GPIO36 |
-| ENC5 | GPIO18 | GPIO19 | GPIO39 |
-| ENC6 | GPIO34 | GPIO35 | GPIO15 |
+| ENC1 | GPIO32 | GPIO33 | PCF P0 |
+| ENC2 | GPIO25 | GPIO26 | PCF P1 |
+| ENC3 | GPIO27 | GPIO14 | PCF P2 |
+| ENC4 | GPIO13 | GPIO4  | PCF P3 |
+| ENC5 | GPIO18 | GPIO19 | PCF P4 |
+| ENC6 | GPIO34 | GPIO35 | PCF P5 |
+| ENC7 | GPIO36 | GPIO39 | PCF P6 |
+| ENC8 | GPIO23 | GPIO15 | PCF P7 |
 
-UART2: **TX = GPIO17**, **RX = GPIO16**. LED di stato: GPIO2.
+UART2: **TX = GPIO17**, **RX = GPIO16**. I2C (PCF8574 a 0x20): **SDA = GPIO21**, **SCL = GPIO22**.
+LED di stato: GPIO2.
 
 ### 2 · Firmware
 

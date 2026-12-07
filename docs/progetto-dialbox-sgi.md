@@ -1,4 +1,4 @@
-# Dial box SGI su ESP32 — 6 encoder KY-040 → RS-232
+# Dial box SGI su ESP32 — 8 encoder KY-040 → RS-232
 
 **Stato:** progetto v0.1 (schema + firmware + guscio 3D, da validare su hardware)
 **Data:** 2026-12-07
@@ -9,15 +9,15 @@
 ## 0. Obiettivo e assunzione
 
 Costruire una periferica che un Silicon Graphics (Indy, Indigo2, O2, Octane, …) veda come un
-**Dial Box SGI**: sei manopole con pulsante integrato (KY-040), lette da un ESP32, presentate su
+**Dial Box SGI**: otto manopole con pulsante integrato (KY-040), lette da un ESP32, presentate su
 una porta seriale RS-232 a **9600 8N1** con il protocollo originale SGI.
 
 > Assunzione: "simulare una periferica RS-232 per Silicon Graphics" = emulare il *dial box*
 > (Danaher DLS80 / SGI 9980992), non una generica seriale ASCII. Se serviva altro (terminal,
 > stampante, Spaceball), l'impianto elettrico resta valido e cambia solo il firmware.
 
-Con 6 encoder si popolano i dial 0–5 degli 8 previsti; i 6 pulsanti emulano i bottoni 0–5 del
-button box. I dial 6–7 restano a zero.
+Con 8 encoder si popolano tutti gli 8 dial previsti; gli 8 pulsanti integrati emulano i
+bottoni 0–7. Gli altri 24 bottoni del button box restano a zero.
 
 ---
 
@@ -62,7 +62,7 @@ Punti importanti:
 ### 1.2 Perché 9600 e non altro
 
 Le porte SGI arrivano a 38400 baud, ma il dial box originale gira a 9600. A 9600 un report da
-3 byte occupa 3,1 ms: sei manopole mossе insieme = 19 ms, ampiamente dentro il budget umano.
+3 byte occupa 3,1 ms: otto manopole mosse insieme = 25 ms, ampiamente dentro il budget umano.
 
 ---
 
@@ -71,12 +71,14 @@ Le porte SGI arrivano a 38400 baud, ma il dial box originale gira a 9600. A 9600
 ![Architettura](../hardware/architettura.svg)
 
 ```
-6× KY-040 ──18 segnali──> ESP32-WROOM-32 ──UART2──> MAX3232 ──DE-9 DCE──> SGI (DTE)
-                              ▲
-                           USB 5 V / debug
+8× KY-040 ──16 segnali A/B──> ESP32-WROOM-32 ──UART2──> MAX3232 ──DE-9 DCE──> SGI
+     └──8 pulsanti──> PCF8574 ──I2C──┘          ▲
+                                            USB 5 V / debug
 ```
 
-- **ESP32**: decodifica in quadratura via interrupt, debounce pulsanti, protocollo SGI.
+- **ESP32**: decodifica in quadratura via interrupt, protocollo SGI, I2C verso il PCF8574.
+- **PCF8574**: legge gli 8 pulsanti integrati e li riporta via I2C, così 8 encoder (16 pin)
+  restano possibili sull'ESP32 classico.
 - **MAX3232**: converte 3,3 V ↔ ±5,5 V RS-232; il box si presenta come **DCE**, così un cavo
   DE-9 **diritto** lo collega alla porta DTE del SGI.
 - **USB**: solo alimentazione e debug (UART0); il link SGI usa UART2, quindi si può tenere il
@@ -89,17 +91,21 @@ Le porte SGI arrivano a 38400 baud, ma il dial box originale gira a 9600. A 9600
 MCU: **ESP32-DevKitC v4 / ESP32-WROOM-32, 38 pin**. Non usare moduli WROVER: GPIO16/17 sono
 occupati dalla PSRAM.
 
-| Encoder | A / CLK | B / DT | SW / pulsante |
+| Encoder | A / CLK | B / DT | Pulsante |
 |---|---|---|---|
-| ENC1 | GPIO32 | GPIO33 | GPIO21 |
-| ENC2 | GPIO25 | GPIO26 | GPIO22 |
-| ENC3 | GPIO27 | GPIO14 | GPIO23 |
-| ENC4 | GPIO13 | GPIO4  | GPIO36 |
-| ENC5 | GPIO18 | GPIO19 | GPIO39 |
-| ENC6 | GPIO34 | GPIO35 | GPIO15 |
+| ENC1 | GPIO32 | GPIO33 | PCF P0 |
+| ENC2 | GPIO25 | GPIO26 | PCF P1 |
+| ENC3 | GPIO27 | GPIO14 | PCF P2 |
+| ENC4 | GPIO13 | GPIO4  | PCF P3 |
+| ENC5 | GPIO18 | GPIO19 | PCF P4 |
+| ENC6 | GPIO34 | GPIO35 | PCF P5 |
+| ENC7 | GPIO36 | GPIO39 | PCF P6 |
+| ENC8 | GPIO23 | GPIO15 | PCF P7 |
 
 | Funzione | Pin | Note |
 |---|---|---|
+| I2C SDA → PCF8574 | GPIO21 | 4,7 k pull-up |
+| I2C SCL → PCF8574 | GPIO22 | 4,7 k pull-up |
 | UART2 TXD → MAX3232 T1IN | GPIO17 | 9600 8N1 |
 | UART2 RXD ← MAX3232 R1OUT | GPIO16 | |
 | LED di stato | GPIO2 | LED onboard del DevKitC |
@@ -108,13 +114,25 @@ occupati dalla PSRAM.
 Scelte e vincoli:
 
 - **GPIO34–39** sono solo input e senza pull-up interno: funzionano perché i moduli KY-040
-  hanno i 10 k onboard. Prevedere comunque 10 k di riserva sulla PCB per ENC6_A/B e BTN4/5.
+  hanno i 10 k onboard. Prevedere comunque 10 k di riserva sulla PCB per ENC6/ENC7.
 - Evitati i pin di strapping critici: GPIO0 (boot), GPIO2 (solo LED, non input), GPIO5 (SDIO),
-  GPIO12 (tensione flash). **GPIO15** è usato solo per BTN6: se premuto all'accensione si perde
-  il log di boot, niente di più.
+  GPIO12 (tensione flash). **GPIO15** è ENC8_B: se resta basso all'accensione si perde solo il
+  log di boot, non il boot.
 - GPIO6–11 sono la flash SPI: mai usarli.
-- Se in futuro servono 8 dial, i 4 pin mancanti si prendono con un expander I2C per i pulsanti
-  (PCF8574) o passando a ESP32-S3.
+- Gli 8 dial usano già tutti i pin disponibili; per un box a 16 dial servono due ESP32 o un
+  secondo expander dedicato agli encoder.
+
+### 3.1 PCF8574 (8 pulsanti)
+
+| PCF8574 | Collegamento |
+|---|---|
+| P0…P7 | SW di ENC1…ENC8 |
+| SDA / SCL | GPIO21 / GPIO22 + 4,7 k a 3V3 |
+| VDD / GND | 3V3 / GND |
+| A0–A2 | GND (indirizzo 0x20) |
+
+I moduli KY-040 hanno già il pull-up da 10 k sul pin SW: il PCF8574 si configura in ingresso
+scrivendo `0xFF`, quindi legge 1 a pulsante aperto e 0 a pulsante premuto.
 
 ---
 
@@ -250,9 +268,9 @@ stato "ripetuto": solo transizioni.
 
 ### 7.3 Trasmissione
 
-- `SgiSerial.write()` blocca solo se il buffer TX è pieno (256 byte): con 9600 baud e sei
+- `SgiSerial.write()` blocca solo se il buffer TX è pieno (256 byte): con 9600 baud e otto
   manopole non si arriva mai al limite.
-- Il tick dei dial è di 3 ms, quello dei pulsanti di 2 ms.
+- Il tick dei dial è di 3 ms, quello dei pulsanti (I2C) di 5 ms.
 - LED di stato: lampeggio a 1 Hz; nessun errore bloccante.
 
 ### 7.4 Configurazione
@@ -261,8 +279,8 @@ Tutto in `firmware/dialbox_sgi/config.h`:
 
 | Macro | Default | Significato |
 |---|---|---|
-| `DIAL_MAP[6]` | 0…5 | encoder fisico → numero dial SGI |
-| `DIAL_SIGN[6]` | +1 | inversione per manopola |
+| `DIAL_MAP[8]` | 0…7 | encoder fisico → numero dial SGI |
+| `DIAL_SIGN[8]` | +1 | inversione per manopola |
 | `EDGES_PER_DETENT` | 4 | 4 = un conteggio per scatto |
 | `ZERO_ON_INIT` | 1 | azzera i contatori all'init |
 | `SEND_INIT_ACK` | 0 | invia `0x20` dopo l'init |
@@ -309,21 +327,22 @@ iniziali e i movimenti.
 
 ### T5 — Stress
 
-- Girare tutte e sei le manopole insieme per 30 s: nessun conteggio perso, nessun blocco.
-- Premere tutti i pulsanti insieme: sei eventi, nessuna raffica anomala.
+- Girare tutte e otto le manopole insieme per 30 s: nessun conteggio perso, nessun blocco.
+- Premere tutti gli 8 pulsanti insieme: 8 eventi, nessuna raffica anomala.
 - Scollegare/ricollegare il cavo a box acceso: il flusso riparte dopo il prossimo init.
 
 ---
 
 ## 9. BOM e costi indicativi
 
-Vedi [`hardware/BOM.csv`](../hardware/BOM.csv). Totale indicativo: **35–60 €** (guscio
+Vedi [`hardware/BOM.csv`](../hardware/BOM.csv). Totale indicativo: **40–65 €** (guscio
 stampato in casa).
 
 | Voce | Costo |
 |---|---|
-| 6× KY-040 | 8–12 € |
+| 8× KY-040 | 11–16 € |
 | ESP32-DevKitC | 6–10 € |
+| PCF8574 + pull-up | 1–3 € |
 | MAX3232 + passivi | 2–3 € |
 | DE-9 + cavo | 4–6 € |
 | Alimentatore USB | 4–6 € |
@@ -333,15 +352,19 @@ stampato in casa).
 
 ## 10. Meccanica e guscio 3D
 
-Il guscio è un cuneo stampabile **senza supporti**, con pannello inclinato di 15° e sei fori
+Il guscio è un cuneo stampabile **senza supporti**, con pannello inclinato di 15° e otto fori
 per gli encoder. File e istruzioni: [enclosure/README.md](../enclosure/README.md).
 
 | Parte | Dimensioni (mm) | Note |
 |---|---|---|
-| body | 215 × 85 × 62,8 | fondo chiuso, 4 boss M3, baie per DevKitC e MAX3232 |
-| lid | 215 × 88 × 3 (+7 in stampa) | 6 fori Ø7,5, 5 nervature anti-rotazione, 4 viti |
-| knob | Ø28 × 15 | albero 6 mm D, grano M3 |
+| body_left | 142 × 85 × 62,8 | metà sinistra, tenone a coda di rondine |
+| body_right | 132 × 85 × 62,8 | metà destra, mortasa |
+| lid_left | 142 × 88 × 7 (in stampa) | 4 fori encoder, 2 viti, tenoni |
+| lid_right | 132 × 88 × 7 (in stampa) | 4 fori encoder, 2 viti |
+| knob | Ø28 × 15 | ×8, albero 6 mm D, grano M3 |
 
+- Le due metà del corpo si uniscono con coda di rondine + colla; il coperchio si incastra
+  con due tenoni ciechi e si avvita al corpo.
 - Gli encoder si fissano **al coperchio**: bushing dal lato esterno, dado dal lato interno; il
   PCB resta tra le nervature, che ne impediscono la rotazione.
 - La DevKitC non ha fori di montaggio: appoggia in una culla da 28,6 mm e si fissa con una
@@ -362,14 +385,14 @@ per gli encoder. File e istruzioni: [enclosure/README.md](../enclosure/README.md
 | Rimbalzi sui KY-040 | RC del modulo + debounce software; eventualmente 100 nF aggiuntivo |
 | Rumorosità su cavi lunghi | twist A/B/GND, 100 Ω in serie, TVS opzionale |
 | Alimentazioni diverse SGI/PC | usare un alimentatore USB dedicato o isolamento |
+| PCF8574 non risponde | controllare indirizzo 0x20, pull-up 4,7 k su SDA/SCL e GND comune |
 
 ---
 
 ## 12. Possibili estensioni
 
-- **8 dial**: due encoder in più + pulsanti su PCF8574 (I2C) o ESP32-S3.
 - **OLED 128×64** sul box per mostrare dial/posizioni (I2C, 2 pin).
-- **Modalità USB HID**: lo stesso hardware diventa un controller per PC/Mac (6 knob + 6 tasti).
+- **Modalità USB HID**: lo stesso hardware diventa un controller per PC/Mac (8 knob + 8 tasti).
 - **Doppia uscita**: RS-232 per SGI + USB CDC per debug contemporaneo.
 - **Bridge verso l'emulatore IRIS** del workspace: la stessa trama può essere iniettata nella
   UART emulata, per provare il dial box senza una macchina SGI fisica.

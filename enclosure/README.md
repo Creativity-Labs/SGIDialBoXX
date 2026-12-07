@@ -17,7 +17,7 @@ Planner di montaggio: [Buildbook](https://creativity-labs.github.io/buildbook/pl
 - Quattro boss angolari con pilota Ø2,6 per viti M3 autofilettanti; il coperchio chiude il fondo.
 - Aperture laterali 19 × 10 mm per il cavo RS-232 e il passaggio dei fili.
 
-**Assieme:** 108 × 180 × 33 mm, manopole fino a z = 40,4 mm. Ingombro massimo 108 × 180 × 42,8 mm.
+**Assieme:** 108 × 180 × 35,4 mm (coperchio 0…4,8, guscio 2,4…35,4). Le manopole sono **a filo** con la faccia frontale, non sporgono.
 
 ## Parti da stampare
 
@@ -84,9 +84,10 @@ Stima: **~170 g** e 12–15 h (guscio ~110 g, coperchio ~35 g, 8 mozzi ~10 g, 8 
 Il file originale è [`3mf/SGI-DialBox-10mm-aperture-laterali.3mf`](3mf/SGI-DialBox-10mm-aperture-laterali.3mf).
 Gli STL in `stl/` sono già in **coordinate di assieme**:
 
-- guscio: ruotato di 180° attorno a Y, base a z = 0, bordo superiore a z = 33;
-- coperchio: piastra da −2,4 a 0, bordo che entra nel guscio da 0 a 2,4;
-- manopole: mozzo da 0 a 7, anello da 7 a 17; in assieme il mozzo parte da z = 23,4.
+- guscio: ruotato di 180° attorno a X, da z = 2,4 a 35,4; faccia frontale a 35,4;
+- coperchio: piastra 0…2,4, bordo 2,4…4,8; chiude il retro a z = 0;
+- manopole: mozzo 0…7, anello 7…17; in assieme il mozzo parte da z = 18,4 e
+  l'anello arriva a 35,4, a filo con la faccia frontale.
 
 ## Limiti noti
 

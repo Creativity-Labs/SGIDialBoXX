@@ -423,7 +423,8 @@ ricavato dal 3MF `SGI-DialBox-10mm-aperture-laterali`; file e istruzioni:
 | knob_grip | Ø40 × 10 | TPU 95A, anello zigrinato che si tocca |
 
 - Passo colonne **60 mm**, passo righe **43 mm**; manopola Ø40 → 20 mm tra le colonne,
-  3 mm tra le righe. Le manopole stanno nel pozzetto e sporgono 7,4 mm dal bordo.
+  3 mm tra le righe. Le manopole stanno nel pozzetto e sono **a filo** con la faccia frontale
+  (z = 35,4).
 - Gli encoder si infilano **dal fondo** nei tubi: cannotto M7 × 0,5 attraverso il foro Ø7,2,
   dado interno; il perno resta nel pozzetto, verso l’alto.
 - Il LED WS2812B sta in un foro Ø5,6 a **16,5 mm** dal centro dell’encoder, sotto la manopola.
@@ -432,7 +433,7 @@ ricavato dal 3MF `SGI-DialBox-10mm-aperture-laterali`; file e istruzioni:
   esterno. Il DE-9 è un adattatore esterno collegato da un’apertura laterale.
 - La manopola del 3MF è un pezzo unico, divisa a z = 10 mm in mozzo (PETG) e anello (TPU).
   Il foro Ø8 richiede una boccola 8→6 mm sul perno PEC11R da 6 mm.
-- STL in coordinate di assieme: guscio 0…33, coperchio −2,4…0, manopole da 23,4.
+- STL in coordinate di assieme: coperchio 0…4,8, guscio 2,4…35,4, manopole da 18,4.
 
 ---
 

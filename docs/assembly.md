@@ -31,8 +31,8 @@ Seguire [enclosure/README.md](../enclosure/README.md). Riassunto:
 
 Il guscio è **108 × 180 × 33 mm**, con otto pozzetti e aperture laterali da 10 mm. Va stampato
 con il **lato coperchio sul piatto**: i tubi encoder e il pozzetto crescono verso l'alto senza
-supporti. Gli STL sono in **coordinate di assieme** (guscio 0…33, coperchio −2,4…0, manopole
-da 23,4).
+supporti. Gli STL sono in **coordinate di assieme** (coperchio 0…4,8, guscio 2,4…35,4,
+manopole da 18,4, a filo con la faccia frontale a 35,4).
 
 La manopola del 3MF è un pezzo unico ed è stata divisa sul gradino originale a z = 10 mm:
 `knob_boss` (mozzo Ø20, light guide) sotto e `knob_grip` (anello Ø40, presa) sopra. Il foro è

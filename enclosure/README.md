@@ -50,13 +50,16 @@ Dimensioni di ingombro:
 | Ugello | 0,4 mm |
 | Altezza layer | 0,20 mm |
 | Perimetri | 3 (2,4 mm di parete) |
-| Riempimento | 20 % (body), 25 % (lid), 30 % (knob) |
+| Riempimento | 20 % (body), 25 % (lid), **100 % (corpi PETG)**, 20 % (calotte TPU) |
 | Supporti | **nessuno** |
 | Brim | 5 mm sul body (impronta grande) |
 | Orientamento | body: fondo sul piatto · lid: faccia esterna sul piatto · knob_petg: piano superiore sul piatto · knob_tpu: faccia superiore sul piatto |
 
 Stima ESP32: **~140 g** e 14–18 h (8 corpi PETG + 8 calotte TPU). Versione Mega: **~190 g** e 18–22 h.
 Stampare prima `fit_test.stl` (10 min) per verificare le tolleranze della propria macchina.
+
+Per i corpi manopola in **PETG translucido** usare 100 % di riempimento, 0,2 mm di layer e
+velocità bassa: le bolle d'aria e le pareti sottili diffondono meglio la luce del LED.
 
 ---
 

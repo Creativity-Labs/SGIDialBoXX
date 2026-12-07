@@ -128,6 +128,14 @@ quando premuto. Il firmware configura i pin in ingresso scrivendo `0xFF` all'avv
 - **Mega**: D30 diretto, logica già a 5 V.
 - Assorbimento: 8 LED al 38 % ≈ 180 mA; usare un alimentatore 5 V/1,5 A.
 
+### 3.3 Variante PEC11R
+
+Al posto dei moduli KY-040 si possono usare encoder **PEC11R-4215F-S0024** (24 detent,
+pulsante momentaneo, 6 mm D, 15 mm, M7 × 0,5). Sono passivi: A/B/C + SW1/SW2.
+C e SW1 a GND; A/B ai GPIO con 10 k a 3V3 (5 V sul Mega) e 100 nF a GND; SW2 al PCF8574
+(o diretto su D22…D29 sul Mega) con 10 k di pull-up. I pin sono passo 2,0 mm: saldare fili
+o usare una basetta dedicata. Dettagli e collaudo: [pec11r.md](pec11r.md).
+
 Il connettore DE-9 è **femmina** e va montato dal lato interno del pannello posteriore, con la
 flangia contro la parete. Il taglio è 17 × 9,8 mm, i fori a ±12,7 mm.
 

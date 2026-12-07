@@ -46,40 +46,63 @@ def capplate(x, y, top, bot, ref, value="100n"):
         t(x, y + 48, bot, 10, "bold", "middle", "#20475f")])
 
 
-def schematic():
-    W, H = 1700, 1520
+def schematic(variant="ky040"):
+    W, H = 1700, (1620 if variant == "pec11r" else 1520)
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
          rect(0, 0, W, H, PAPER, PAPER, 0, 0)]
 
-    s.append(t(34, 44, "SGI Dial Box Emulator — 8× KY-040 → RS-232", 27, "bold"))
-    s.append(t(34, 68, "Schema elettrico · 8 dial + 8 pulsanti + 8 RGB · ESP32 · MAX3232 (DCE) · LED: foglio 2/2", 13, "normal", "start", MUTED))
+    if variant == "pec11r":
+        s.append(t(34, 44, "SGI Dial Box Emulator — 8× PEC11R → RS-232", 27, "bold"))
+        s.append(t(34, 68, "Variante PEC11R · A/B/C + SW1/SW2 · pull-up esterni · LED: led_chain.svg", 13, "normal", "start", MUTED))
+        s.append(t(W - 34, 66, "2026-12-07 · Foglio 1/1", 11, "normal", "end", MUTED))
+    else:
+        s.append(t(34, 44, "SGI Dial Box Emulator — 8× KY-040 → RS-232", 27, "bold"))
+        s.append(t(34, 68, "Schema elettrico · 8 dial + 8 pulsanti + 8 RGB · ESP32 · MAX3232 (DCE) · LED: foglio 2/2", 13, "normal", "start", MUTED))
+        s.append(t(W - 34, 66, "2026-12-07 · Foglio 1/2", 11, "normal", "end", MUTED))
     s.append(t(W - 34, 44, "Rev B", 14, "bold", "end", MUTED))
-    s.append(t(W - 34, 66, "2026-12-07 · Foglio 1/2", 11, "normal", "end", MUTED))
     s.append(line(34, 84, W - 34, 84, "#c9d2d8", 1.2))
 
     # ---------------- encoders -------------------------------------------
-    s.append(t(34, 110, "INGRESSI — 8 encoder KY-040 (3.3 V)", 14, "bold", "start", ENC))
-    for i in range(8):
-        y = 128 + i * 150
-        bx, bw, bh = 70, 280, 132
-        s.append(rect(bx, y, bw, bh, "#f2f7f4", ENC))
-        s.append(t(bx + 14, y + 24, f"ENC{i+1}  ·  KY-040", 13.5, "bold", "start", ENC))
-        s.append(t(bx + 14, y + 42, "CLK/DT + pulsante", 10.5, "normal", "start", MUTED))
-        s.append(line(bx, y + 66, bx - 24, y + 66, ENC))
-        s.append(t(bx - 30, y + 70, "3V3", 11, "bold", "end", PWR))
-        s.append(line(bx, y + 96, bx - 24, y + 96, ENC))
-        s.append(t(bx - 30, y + 100, "GND", 11, "bold", "end", GND))
+    step = 160 if variant == "pec11r" else 150
+    title = ("INGRESSI — 8 encoder PEC11R (passivi)" if variant == "pec11r"
+             else "INGRESSI — 8 encoder KY-040 (3.3 V)")
+    s.append(t(34, 110, title, 14, "bold", "start", ENC))
 
-        for sig, sub, ry in (("A", "CLK", y + 62), ("B", "DT", y + 84), ("SW", "", y + 106)):
-            s.append(line(bx + bw, ry, bx + bw + 22, ry, ENC))
-            s.append(t(bx + bw - 10, ry - 4, sig, 11, "bold", "end", INK))
-            if sub:
-                s.append(t(bx + bw - 10, ry + 10, sub, 8.5, "normal", "end", MUTED))
-            if sig == "SW":
-                s.append(net(bx + bw + 34, ry, f"BTN{i+1}"))
+    for i in range(8):
+        y = 128 + i * step
+        bx, bw, bh = 70, 280, (150 if variant == "pec11r" else 132)
+        s.append(rect(bx, y, bw, bh, "#f2f7f4", ENC))
+        name = "PEC11R" if variant == "pec11r" else "KY-040"
+        s.append(t(bx + 14, y + 24, f"ENC{i+1}  ·  {name}", 13.5, "bold", "start", ENC))
+        s.append(t(bx + 14, y + 42,
+                   "A/B/C + SW1/SW2" if variant == "pec11r" else "CLK/DT + pulsante",
+                   10.5, "normal", "start", MUTED))
+
+        if variant == "ky040":
+            s.append(line(bx, y + 66, bx - 24, y + 66, ENC))
+            s.append(t(bx - 30, y + 70, "3V3", 11, "bold", "end", PWR))
+            s.append(line(bx, y + 96, bx - 24, y + 96, ENC))
+            s.append(t(bx - 30, y + 100, "GND", 11, "bold", "end", GND))
+            for sig, sub, ry in (("A", "CLK", y + 62), ("B", "DT", y + 84), ("SW", "", y + 106)):
+                s.append(line(bx + bw, ry, bx + bw + 22, ry, ENC))
+                s.append(t(bx + bw - 10, ry - 4, sig, 11, "bold", "end", INK))
+                if sub:
+                    s.append(t(bx + bw - 10, ry + 10, sub, 8.5, "normal", "end", MUTED))
+                if sig == "SW":
+                    s.append(net(bx + bw + 34, ry, f"BTN{i+1}"))
+        else:
+            for sig, ry in (("A", y + 62), ("B", y + 84)):
+                s.append(line(bx + bw, ry, bx + bw + 22, ry, ENC))
+                s.append(t(bx + bw - 10, ry - 4, sig, 10.5, "bold", "end", INK))
+            for sig, ry, netname in (("C", y + 100, "GND"),
+                                     ("SW1", y + 118, "GND"),
+                                     ("SW2", y + 136, f"BTN{i+1}")):
+                s.append(line(bx + bw, ry, bx + bw + 22, ry, ENC))
+                s.append(t(bx + bw - 10, ry - 4, sig, 9.5, "bold", "end", INK))
+                s.append(net(bx + bw + 34, ry, netname))
 
     # ---------------- ESP32 ----------------------------------------------
-    ex, ey, ew, eh = 470, 104, 370, 1220
+    ex, ey, ew, eh = 470, 104, 370, (1420 if variant == "pec11r" else 1220)
     s.append(rect(ex, ey, ew, eh, "#f1f5f9", ESP, 10, 1.8))
     s.append(t(ex + 16, ey + 26, "U1 · ESP32-DevKitC v4", 14, "bold", "start", ESP))
     s.append(t(ex + 16, ey + 44, "ESP32-WROOM-32 · 38 pin", 10.5, "normal", "start", MUTED))
@@ -88,7 +111,7 @@ def schematic():
             (18, 19), (34, 35), (36, 39), (23, 15)]
     for i, (a, b) in enumerate(pins):
         for k, name in enumerate((f"GPIO{a}", f"GPIO{b}")):
-            y = 190 + i * 150 + k * 22
+            y = 190 + i * step + k * 22
             s.append(line(372, y, ex - 2, y, ENC, 1.3))
             s.append(line(ex - 2, y, ex + 10, y, ESP))
             s.append(t(ex + 18, y + 4, name, 11.5, "bold", "start", INK))
@@ -169,7 +192,7 @@ def schematic():
     s.append(net(px + pw + 34, py + 93, "SCL"))
     s.append(net(px + pw + 34, py + 131, "3V3"))
     s.append(net(px + pw + 34, py + 169, "GND"))
-    s.append(t(px + 14, py + ph - 16, "P0–P7 ← SW dei KY-040 (attivo basso)", 9.5, "normal", "start", MUTED))
+    s.append(t(px + 14, py + ph - 16, "P0–P7 ← SW degli encoder (attivo basso)", 9.5, "normal", "start", MUTED))
 
     # ---------------- DE-9 ------------------------------------------------
     dx, dy, dw, dh = 1470, 176, 210, 430
@@ -233,7 +256,8 @@ def schematic():
     s.append(t(nx + 16, ny + 26, "NOTE DI MONTAGGIO", 12.5, "bold", "start", "#8a5a12"))
     notes = [
         "• Etichette di rete: i pin con lo stesso nome sono collegati.",
-        "• GPIO34–39 solo input: usano i 10 k dei moduli KY-040.",
+        ("• GPIO34–39 solo input: usano i 10 k esterni (vedi pull-up)." if variant == "pec11r"
+         else "• GPIO34–39 solo input: usano i 10 k dei moduli KY-040."),
         "• PCF8574: SDA/SCL con pull-up 4,7 k; indirizzo 0x20 (A0–A2 a GND).",
         "• Cavo DE-9 diritto verso SGI (pin 2 TD, 3 RD, 7 SG). Mai null-modem.",
         "• WS2812B: 330 Ω sul dati, 470 µF sul 5 V; ESP32 con 74AHCT125.",
@@ -245,13 +269,24 @@ def schematic():
     for i, n in enumerate(notes):
         s.append(t(nx + 16, ny + 52 + i * 21, n, 10.6, "normal", "start", INK))
 
-    s.append(t(34, 1370, "LEGENDA", 11, "bold", "start", MUTED))
-    s.append(line(34, 1388, 64, 1388, NETLINE, 1.1))
-    s.append(t(72, 1392, "etichetta di rete (connessione per nome)", 10, "normal", "start", MUTED))
-    s.append(line(34, 1412, 64, 1412, ENC, 2))
-    s.append(t(72, 1416, "bus encoder / segnali digitali 3.3 V", 10, "normal", "start", MUTED))
-    s.append(line(34, 1436, 64, 1436, RS, 2))
-    s.append(t(72, 1440, "linea RS-232 (lato MAX3232/DE-9)", 10, "normal", "start", MUTED))
+    if variant == "pec11r":
+        s.append(rect(1000, 1480, 660, 120, "#eef7f1", ENC, 8, 1.4))
+        s.append(t(1016, 1506, "PULL-UP PER OGNI ENCODER (PEC11R)", 12, "bold", "start", ENC))
+        pull_lines = ("A → 10 kΩ → 3V3   ·   A → 100 nF → GND",
+                      "B → 10 kΩ → 3V3   ·   B → 100 nF → GND",
+                      "SW2 → 10 kΩ → 3V3   ·   C e SW1 → GND",
+                      "Mega 2560: gli stessi pull-up a 5 V")
+        for j, txt in enumerate(pull_lines):
+            s.append(t(1016, 1532 + j * 20, txt, 10.5, "normal", "start", INK))
+
+    ly = 1560 if variant == "pec11r" else 1370
+    s.append(t(34, ly, "LEGENDA", 11, "bold", "start", MUTED))
+    s.append(line(34, ly + 18, 64, ly + 18, NETLINE, 1.1))
+    s.append(t(72, ly + 22, "etichetta di rete (connessione per nome)", 10, "normal", "start", MUTED))
+    s.append(line(34, ly + 42, 64, ly + 42, ENC, 2))
+    s.append(t(72, ly + 46, "bus encoder / segnali digitali 3.3 V", 10, "normal", "start", MUTED))
+    s.append(line(34, ly + 66, 64, ly + 66, RS, 2))
+    s.append(t(72, ly + 70, "linea RS-232 (lato MAX3232/DE-9)", 10, "normal", "start", MUTED))
     s.append("</svg>")
     return "\n".join(s)
 
@@ -360,8 +395,10 @@ def blockdiagram():
 if __name__ == "__main__":
     with open("schematic.svg", "w", encoding="utf-8") as fh:
         fh.write(schematic())
+    with open("schematic_pec11r.svg", "w", encoding="utf-8") as fh:
+        fh.write(schematic("pec11r"))
     with open("architettura.svg", "w", encoding="utf-8") as fh:
         fh.write(blockdiagram())
     with open("led_chain.svg", "w", encoding="utf-8") as fh:
         fh.write(led_sheet())
-    print("wrote schematic.svg, architettura.svg and led_chain.svg")
+    print("wrote schematic.svg, schematic_pec11r.svg, architettura.svg and led_chain.svg")

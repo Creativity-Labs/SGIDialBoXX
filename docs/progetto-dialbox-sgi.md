@@ -156,6 +156,8 @@ Serial1 dedicata al MAX3232.
 - I pulsanti sono letti da `PINA`, attivi bassi.
 - Il MAX3232 va alimentato a **5 V** (livelli TTL del Mega).
 - Il guscio dedicato è in `enclosure/stl_mega/` (corpo più profondo, 180 × 125 × 78,5 mm).
+- **PEC11R**: stesso foro lid da 7,5 mm, boccola M7 × 0,5 e dado in dotazione; manopola e quota
+  di 1,5 mm invariate (vedi [pec11r.md](pec11r.md)).
 
 ---
 
@@ -190,6 +192,16 @@ contrario, mettere `-1` nel relativo elemento di `DIAL_SIGN[]` in `config.h`.
 I KY-040 hanno scatti meccanici; i dial SGI originali sono ottici, liberi e senza fine corsa.
 Per un feeling fedele usare encoder **senza detent** (varianti ALPS/Bourns senza scatto) o
 ottici/magnetici: l'elettronica e il firmware non cambiano.
+
+---
+
+### 4.5 Variante PEC11R
+
+In alternativa ai moduli KY-040 si possono usare encoder nudi **Bourns PEC11R-4215F-S0024**:
+24 detent, pulsante momentaneo (corsa 0,5 mm, ~6 N), albero 6 mm D da 15 mm, boccola M7 × 0,5.
+Sono passivi: A/B/C + SW1/SW2; C e SW1 a GND, A/B ai GPIO, SW2 al PCF8574 (o diretto sul Mega),
+con pull-up 10 k e 100 nF su A/B. Il firmware non cambia (`EDGES_PER_DETENT 4` → 24 conteggi/giro).
+Guida completa: [pec11r.md](pec11r.md).
 
 ---
 

@@ -179,6 +179,8 @@ Dopo una modifica rigenerare gli STL e controllare i bounding box stampati dal p
 - Le due metà del corpo vanno **incollate**; il coperchio si incastra e si avvita.
 - Il corpo manopola va stampato **con il piano superiore sul piatto**, la calotta TPU con la
   faccia superiore sul piatto: nessun supporto.
+- **PEC11R**: compatibile senza modifiche agli STL (boccola M7 × 0,5, foro 7,5 mm, dado in
+  dotazione); la manopola e la quota di 1,5 mm per il click restano le stesse.
 - Le nervature assumono PCB encoder larghi 25 mm; moduli diversi richiedono `RIB_W` diverso.
 - Con `N=8` il corpo è 264 mm: se il piatto è più piccolo, ridurre `PITCH` o stampare in due metà
   più corte modificando il punto di taglio nel sorgente.

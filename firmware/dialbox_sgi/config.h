@@ -2,8 +2,8 @@
  * config.h — SGI Dial Box emulator
  *
  * Two boards, same firmware:
- *   ESP32-WROOM-32  : 8 encoders + 8 buttons on PCF8574 + 8 WS2812B
- *   Arduino Mega2560: 8 encoders + 8 buttons direct + 8 WS2812B
+ *   ESP32-WROOM-32  : 8 encoders (KY-040 or PEC11R) + 8 buttons on PCF8574 + 8 WS2812B
+ *   Arduino Mega2560: 8 encoders (KY-040 or PEC11R) + 8 buttons direct + 8 WS2812B
  *
  * The Mega version uses 5 V logic (perfect for WS2812 and MAX3232) and
  * Serial1, so RS-232 adapters are straightforward.

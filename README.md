@@ -47,16 +47,31 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 
 ---
 
+## Varianti encoder
+
+| Variante | Quando |
+|---|---|
+| **KY-040 (moduli)** | default: modulo pronto con pull-up e PCB |
+| **PEC11R (consigliata per il click)** | encoder nudo 24 detent + pulsante momentaneo, 6 mm D, M7 × 0,5; richiede pull-up esterni |
+
+- [Guida variante PEC11R](docs/pec11r.md)
+- [Schema PEC11R](hardware/schematic_pec11r.svg)
+- [BOM delta PEC11R](hardware/BOM_pec11r_delta.csv) — solo encoder + resistenze/condensatori
+
+---
+
 ## Struttura del repository
 
 ```
 dialbox-sgi/
 ├── docs/
 │   ├── progetto-dialbox-sgi.md   # progetto elettrico, pin map, protocollo, test
+│   ├── pec11r.md                 # variante encoder PEC11R (pull-up, pinout, click)
 │   └── assembly.md               # montaggio meccanico, cablaggio, collaudo
 ├── hardware/
-│   ├── schematic.svg  schematic.png      # foglio 1: I/O, RS-232
-│   ├── led_chain.svg  led_chain.png      # foglio 2: 8× WS2812B
+│   ├── schematic.svg  schematic.png      # KY-040: I/O, RS-232
+│   ├── schematic_pec11r.svg              # variante PEC11R
+│   ├── led_chain.svg  led_chain.png      # 8× WS2812B
 │   ├── architettura.svg  architettura.png
 │   ├── BOM.csv
 │   └── gen_schematic.py
@@ -77,7 +92,7 @@ dialbox-sgi/
 ### 1 · Hardware
 
 - Distinta componenti: [hardware/BOM.csv](hardware/BOM.csv)
-- Schema: [hardware/schematic.svg](hardware/schematic.svg) · [LED](hardware/led_chain.svg) · [anteprima PNG](hardware/renders/schematic.png)
+- Schema: [KY-040](hardware/schematic.svg) · [PEC11R](hardware/schematic_pec11r.svg) · [LED](hardware/led_chain.svg) · [anteprima PNG](hardware/renders/schematic.png)
 - Architettura: [hardware/architettura.svg](hardware/architettura.svg)
 - Versione Mega: [guscio dedicato](enclosure/stl_mega) · pin map sotto
 

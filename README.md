@@ -8,7 +8,9 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 
 ![Dial box assemblato](enclosure/renders_vertical/assembled.png)
 
-> **Planner di montaggio:** [Buildbook — Dial Box SGI](https://creativity-labs.github.io/buildbook/planner.html?build=dialbox-sgi)
+> **Planner online:** [Buildbook — Dial Box SGI](https://creativity-labs.github.io/buildbook/planner.html?build=dialbox-sgi)
+>
+> **Download online:** [Release v0.3 — STL, BOM e schemi](https://github.com/Creativity-Labs/SGIDialBoXX/releases/tag/v0.3)
 >
 > **English summary** — An 8-dial SGI dial box emulator with 8 RGB LEDs. ESP32 (PCF8574
 > buttons) or Arduino Mega 2560 (direct buttons, Serial1), MAX3232 RS-232 with the original

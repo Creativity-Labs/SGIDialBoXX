@@ -126,8 +126,8 @@ quando premuto. Il firmware configura i pin in ingresso scrivendo `0xFF` all'avv
 | LED_DATA | 330 Ω → DIN del primo LED |
 | catena | DOUT(i) → DIN(i+1) |
 
-- I LED vanno **incollati sul lid sotto ogni manopola**, a 8,5 mm dal centro: restano dentro
-  la cavità del corpo PETG.
+- I LED vanno **inseriti nei fori Ø5,6 del fondo del pozzetto**, a **16,5 mm** dal centro di
+  ogni encoder, con la cupola verso il pozzetto: illuminano il mozzo PETG dal basso.
 - **ESP32**: tra GPIO12 e il primo DIN mettere un **74AHCT125** alimentato a 5 V
   (1A = GPIO12, 1Y → 330 Ω → DIN, 1OE = GND; i 3,3 V del GPIO non sono affidabili per un
   WS2812 a 5 V).

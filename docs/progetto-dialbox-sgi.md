@@ -335,8 +335,8 @@ Otto WS2812B in catena, **uno sotto ogni manopola**:
 
 Schema: [led_chain.svg](../hardware/led_chain.svg).
 
-Il LED è incollato sul lid a 8,5 mm dal centro della manopola e resta dentro la cavità del
-corpo PETG: la luce entra nel PETG ed esce dalla fascia visibile sotto la calotta TPU.
+Il LED è inserito nel foro Ø5,6 a **16,5 mm** dal centro dell'encoder, sul fondo del pozzetto:
+la luce entra nel mozzo PETG e si vede dalla fascia sotto l'anello TPU.
 
 Cablaggio: `LED_DATA` → 330 Ω → DIN del primo LED; DOUT → DIN del successivo; 470 µF tra 5 V e
 GND vicino al primo LED. Sul Mega `strip.show()` disabilita gli interrupt per ~0,25 ms ogni

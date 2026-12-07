@@ -85,7 +85,7 @@ Gli inserti si montano nei 4 boss interni con saldatore a 200 °C, senza forzare
 4. **Encoder sul coperchio** (2×4: ENC1–4 sopra, ENC5–8 sotto). Togliere il dado dal KY-040, infilare il bushing dal lato
    **esterno** del lid, avvitare il dado dal lato interno. Ruotare il PCB in modo che i due bordi
    entrino tra le nervature: la griglia di nervature impedisce la rotazione. Ripetere per tutti e 8.
-5. **LED.** Incollare gli 8 WS2812B **sul lid, sotto ogni manopola** (a 8,5 mm dal centro),
+5. **LED.** Incollare gli 8 WS2812B **nell'incavo Ø5,8 del lid, sotto ogni manopola** (a 8,5 mm dal centro),
    con la catena DOUT→DIN; 470 µF tra 5 V e GND vicino al primo LED. I fili passano sotto il
    bordo della manopola.
 6. **Unione lid.** Infilare i due tenoni ciechi della metà sinistra nelle sedi della destra:

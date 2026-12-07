@@ -259,6 +259,8 @@ def build_lid(p: P) -> trimesh.Trimesh:
 
     for x, y in knob_positions(p):
         lid = diff(lid, cyl_z(p.HOLE_D / 2, 9.0, x, y, p.LID_T / 2))
+        # shallow pocket that centres the WS2812B under the knob
+        lid = diff(lid, cyl_z(2.9, 1.0, x, y + p.LED_OFFSET, p.LID_T - 0.5))
 
     for xg, yg in boss_positions(p):
         cx, cy = xg, yg / math.cos(p.theta)

@@ -94,7 +94,7 @@ Montare su perfboard 50 × 35 mm:
 | pin 12 `R1OUT` | GPIO16 (UART2 RXD) |
 | pin 14 `T1OUT` | 100 Ω → DE-9 pin 3 (TD) |
 | pin 13 `R1IN` | DE-9 pin 2 (RD) |
-| pin 10 `T2IN` | 3V3 (tramite 10 k, o diretto) |
+| pin 10 `T2IN` | GND: il trasmettitore inverte e produce un livello RS-232 positivo per CTS/DCD |
 | pin 7 `T2OUT` | 1 k → DE-9 pin 5 (CTS) e 1 k → pin 8 (DCD) |
 | pin 15 `GND` | GND |
 | pin 16 `VCC` | 3V3 |
@@ -211,7 +211,7 @@ USB 5 V ──> DevKitC (5V) ──> 3V3 ──> encoder + MAX3232
 ### T2 — RS-232 (senza SGI)
 
 1. `TEST_MODE 2`, caricare.
-2. Collegare un adattatore USB-RS232 al DE-9 con cavo **diritto**.
+2. Per il collaudo con un adattatore USB-RS232 **PC DTE**, cablare **TX box (3) → RX PC (2), RX box (2) ← TX PC (3), GND box (7) ↔ GND PC (5)**. Disattivare il controllo di flusso. Il pinout SGI di questo progetto non è quello PC. Verificare sempre il manuale del modello SGI prima di collegarlo.
 3. Lanciare:
 
    ```bash

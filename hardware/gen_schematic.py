@@ -240,6 +240,7 @@ def schematic():
         "• MAX3232 3.3 V: uscita ±5.5 V, compatibile EIA-232/423 SGI.",
         "• Non usare un WROVER: GPIO16/17 sono PSRAM.",
         "• GPIO15 (ENC8_B): se basso all'avvio si perde solo il log di boot.",
+        "• WS2812B sotto le manopole, dentro la cavità del corpo PETG.",
     ]
     for i, n in enumerate(notes):
         s.append(t(nx + 16, ny + 52 + i * 21, n, 10.6, "normal", "start", INK))
@@ -257,7 +258,7 @@ def schematic():
 
 def led_sheet():
     """Second sheet: 8x WS2812B chain."""
-    W, H = 1520, 500
+    W, H = 1520, 520
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
          rect(0, 0, W, H, PAPER, PAPER, 0, 0)]
     s.append(t(34, 44, "LED RGB — catena WS2812B (8 pixel)", 24, "bold"))
@@ -306,6 +307,8 @@ def led_sheet():
     s.append(t(40, 468, "ESP32: 74AHCT125 (3.3 V → 5 V) tra GPIO12 e il primo DIN. Mega 2560: collegamento diretto.",
                10, "normal", "start", MUTED))
     s.append(t(40, 486, "Assorbimento max 60 mA per LED a bianco pieno; il firmware limita la luminosità al 38 %.",
+               10, "normal", "start", MUTED))
+    s.append(t(40, 504, "Fisicamente: un LED sotto ogni manopola, dentro la cavità del corpo PETG.",
                10, "normal", "start", MUTED))
     s.append("</svg>")
     return "\n".join(s)

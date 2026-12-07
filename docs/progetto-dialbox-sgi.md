@@ -155,7 +155,7 @@ Serial1 dedicata al MAX3232.
   nessun bisogno di 16 interrupt.
 - I pulsanti sono letti da `PINA`, attivi bassi.
 - Il MAX3232 va alimentato a **5 V** (livelli TTL del Mega).
-- Il guscio dedicato è in `enclosure/stl_mega/` (corpo più profondo, 264 × 125 × 78,5 mm).
+- Il guscio dedicato è in `enclosure/stl_mega/` (corpo più profondo, 180 × 125 × 78,5 mm).
 
 ---
 
@@ -311,7 +311,7 @@ Tutto in `firmware/dialbox_sgi/config.h`:
 
 ### 7.5 LED RGB
 
-Otto WS2812B in catena, uno per dial:
+Otto WS2812B in catena, **uno sotto ogni manopola**:
 
 - **Colore** = tonalità derivata dalla posizione assoluta del dial (`hue = pos * 4`), quindi
   cambiando la manopola il LED cambia colore.
@@ -321,6 +321,9 @@ Otto WS2812B in catena, uno per dial:
 - `LED_BRIGHTNESS 96` limita il globale al 38 %: 8 LED ≈ 180 mA invece di 480 mA.
 
 Schema: [led_chain.svg](../hardware/led_chain.svg).
+
+Il LED è incollato sul lid a 8,5 mm dal centro della manopola e resta dentro la cavità del
+corpo PETG: la luce entra nel PETG ed esce dalla fascia visibile sotto la calotta TPU.
 
 Cablaggio: `LED_DATA` → 330 Ω → DIN del primo LED; DOUT → DIN del successivo; 470 µF tra 5 V e
 GND vicino al primo LED. Sul Mega `strip.show()` disabilita gli interrupt per ~0,25 ms ogni
@@ -394,17 +397,18 @@ stampato in casa).
 
 ## 10. Meccanica e guscio 3D
 
-Il guscio è un cuneo stampabile **senza supporti**, con pannello inclinato di 15° e otto fori
-per gli encoder. File e istruzioni: [enclosure/README.md](../enclosure/README.md).
+Il guscio è un cuneo stampabile **senza supporti**, con pannello inclinato di 15° e manopole
+in **2 file da 4**. File e istruzioni: [enclosure/README.md](../enclosure/README.md).
 
 | Parte | Dimensioni (mm) | Note |
 |---|---|---|
-| body_left | 142 × 85 × 62,8 | metà sinistra, tenone a coda di rondine |
-| body_right | 132 × 85 × 62,8 | metà destra, mortasa |
-| lid_left | 142 × 88 × 7 (in stampa) | 4 fori encoder, 2 viti, tenoni |
-| lid_right | 132 × 88 × 7 (in stampa) | 4 fori encoder, 2 viti |
-| knob | Ø28 × 15 | ×8, albero 6 mm D, grano M3 |
-| LED | 8 fori Ø5,2 | fila a 20 mm davanti alle manopole |
+| body_left | 100 × 85 × 62,8 | metà sinistra, tenone a coda di rondine |
+| body_right | 90 × 85 × 62,8 | metà destra, mortasa |
+| lid_left | 95 × 88 × 7 (in stampa) | 4 fori encoder, 2 viti |
+| lid_right | 90 × 88 × 7 (in stampa) | 4 fori encoder, 2 viti |
+| knob_petg | Ø28 × 14 | ×8, PETG translucido, albero 6 mm D, grano M3 |
+| knob_tpu | Ø30 × 6,5 | ×8, TPU 95A, calotta morbida |
+| LED | 8× WS2812B | sotto ogni manopola, dentro la cavità PETG |
 
 - Le due metà del corpo si uniscono con coda di rondine + colla; il coperchio si incastra
   con due tenoni ciechi e si avvita al corpo.

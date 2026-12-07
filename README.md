@@ -22,7 +22,7 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 |---|---|
 | Schema elettrico | ✅ rev A — [schematic.svg](hardware/schematic.svg) |
 | Firmware | ✅ compila per Mega 2560 (arduino-cli) e per ESP32 (syntax check) |
-| Guscio 3D | ✅ STL in due metà + sorgente parametrico (non ancora stampato) |
+| Guscio 3D | ✅ STL 2×4 in due metà + manopole PETG/TPU + sorgente parametrico |
 | Validazione su SGI reale | ⏳ da fare — piano di test in [docs/assembly.md](docs/assembly.md) |
 
 > **v0.1** — progetto completo, verificato staticamente (schema, self-test del decoder,
@@ -39,7 +39,9 @@ Il repository contiene tutto il necessario: schema elettrico, firmware, guscio s
 - Due piattaforme: **ESP32** (8 encoder + PCF8574 + 8 LED) e **Mega 2560** (tutto diretto,
   Serial1, 5 V — più semplice con gli adattatori RS-232).
 - Nessun componente esotico: ESP32/Mega, MAX3232, 8 KY-040, 8 WS2812B, passivi. **45–70 €**.
-- Guscio a cuneo 264 × 85 × 63 mm stampato in due metà, inclinazione 15°, viti M3.
+- Disposizione **2×4**: guscio 180 × 85 × 63 mm (Mega 180 × 125 × 78,5), due metà, tilt 15°.
+- Manopole in due pezzi: **corpo PETG translucido** (light guide) + **calotta TPU** morbida;
+  ogni LED WS2812B sta sotto la manopola e illumina la fascia PETG.
 - Tre modalità di bring-up: console encoder, generatore seriale, monitor Python.
 - Firmware senza Wi-Fi (disattivato), watchdog e LED di stato.
 
@@ -60,7 +62,7 @@ dialbox-sgi/
 │   └── gen_schematic.py
 ├── enclosure/
 │   ├── build_enclosure.py        # sorgente parametrico (body / lid / knob)
-│   ├── stl/                      # ESP32: body_left/right  lid_left/right  knob  fit_test
+│   ├── stl/                      # ESP32: body/lid halves, knob_petg, knob_tpu, fit_test
 │   ├── stl_mega/                 # Mega 2560: guscio più profondo
 │   ├── renders/  renders_mega/
 │   └── README.md                 # settaggi di stampa e montaggio

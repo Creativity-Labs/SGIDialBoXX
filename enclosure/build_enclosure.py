@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
-"""Parametric enclosure for the SGI dial box (6x KY-040 + ESP32).
+"""Parametric enclosure for the SGI dial box.
 
-Printable parts
-  body  - wedge tub, open sloped top, 4 internal bosses for M3 inserts,
-          DE-9 and USB cut-outs on the back wall
-  lid   - sloped front panel with 6 encoder holes, anti-rotation ribs,
-          4 countersunk screws
-  knob  - 28 mm knob for a 6 mm D-shaft, M3 grub screw, pointer
+Layout: 2 rows x 4 columns of knobs (8 dials).
+Knob: two printed parts
+  knob_petg  translucent PETG body, light guide, set screw on the D-shaft
+  knob_tpu   soft TPU cap, press-fit on the PETG body (the part you touch)
 
-All dimensions come from PARAMS. Units: millimetres.
+The WS2812B sits on the lid *inside* each knob, so the light enters the
+PETG body and escapes through the visible skirt band under the TPU cap.
 
-    python3 build_enclosure.py             # STL + PNG renders
-    python3 build_enclosure.py --stl-only
+Parts
+  body_left / body_right   wedge tub, dovetail at the split
+  lid_left  / lid_right    panel with 8 encoder holes and a rib grid
+  knob_petg                x8
+  knob_tpu                 x8
+  fit_test                 tolerance coupon
 
-Requires: trimesh, manifold3d, shapely, numpy, pillow
-(see requirements-cad.txt).
+    python3 build_enclosure.py               # ESP32
+    python3 build_enclosure.py --board mega  # Mega 2560 (deeper body)
+
+Requires: trimesh, manifold3d, shapely, numpy, pillow.
 """
 
 from __future__ import annotations
@@ -36,43 +41,57 @@ from trimesh.transformations import rotation_matrix, translation_matrix
 # ---------------------------------------------------------------------------
 @dataclass
 class P:
-    layout: str = "esp32"     # "esp32" (DevKitC) or "mega" (Mega 2560)
-    W: float = 264.0          # width: 8 knobs x 32 mm + 2 x 20 mm margins
+    layout: str = "esp32"     # "esp32" or "mega"
+    W: float = 180.0          # 4 columns x 32 mm + 2 x 42 mm margins
     D: float = 85.0           # depth
     HF: float = 40.0          # wall height at the front
-    TILT_DEG: float = 15.0    # panel tilt
-    T: float = 2.4            # wall and bottom thickness
-    CHAMFER: float = 8.0      # vertical corner chamfer
+    TILT_DEG: float = 15.0
+    T: float = 2.4
+    CHAMFER: float = 8.0
 
-    N: int = 8
+    COLS: int = 4
+    ROWS: int = 2
     PITCH: float = 32.0
     HOLE_D: float = 7.5
-    KNOB_D: float = 28.0
-    KNOB_H: float = 15.0
+
+    # PETG knob body
+    KNOB_OD: float = 28.0
+    KNOB_H: float = 14.0
+    HUB_OD: float = 12.0
+    CAVITY_D: float = 23.0
+    D_SHAFT: float = 6.1
+    LED_OFFSET: float = 8.5   # LED radius inside the knob, +Y local
+
+    # TPU cap
+    TPU_OD: float = 30.0
+    TPU_H: float = 6.5
+    TPU_RECESS_D: float = 28.2
+    TPU_RECESS_H: float = 4.4
 
     LID_T: float = 3.0
-    RIB_W: float = 6.4        # 32 mm pitch - 25 mm PCB = 7 mm gap
+    RIB_W: float = 6.4
     RIB_H: float = 4.0
-    RIB_LEN: float = 50.0
+    RIB_LEN: float = 60.0
+    RIB_LEN_X: float = 124.0
 
     BOSS: float = 8.0
-    INSERT_D: float = 4.2     # M3 heat-set insert
-    SCREW_D: float = 3.4      # M3 clearance
-    CSK_D: float = 6.6        # M3 countersink
+    INSERT_D: float = 4.2
+    SCREW_D: float = 3.4
+    CSK_D: float = 6.6
 
-    DB9_X: float = 100.0
+    DB9_X: float = 95.0
     DB9_Z: float = 31.0
-    DB9_CUT_W: float = 17.0   # clears the D shell only
+    DB9_CUT_W: float = 17.0
     DB9_CUT_H: float = 9.8
     DB9_HOLE_DX: float = 12.7
+
     USB_X: float = 34.0
     USB_Z: float = 5.5
     USB_W: float = 14.0
     USB_H: float = 7.0
 
-    MAX_X: float = 167.0      # MAX3232 perfboard bay centre
-    MAX_Y: float = 50.0
-    LED_Y_OFFSET: float = -20.0  # LED row, in front of the knobs
+    MAX_X: float = 135.0
+    MAX_Y: float = 48.0
 
     @property
     def theta(self) -> float:
@@ -90,14 +109,14 @@ class P:
 
 P_ESP32 = P()
 P_MEGA = P(D=125.0, HF=45.0, layout="mega",
-         USB_X=36.0, USB_Z=14.0, USB_W=42.0, USB_H=16.0,
-         MAX_X=205.0, MAX_Y=40.0)
+           USB_X=42.0, USB_Z=14.0, USB_W=42.0, USB_H=16.0,
+           MAX_X=145.0, MAX_Y=48.0)
 
 
 # ---------------------------------------------------------------------------
-# Geometry helpers
+# Helpers
 # ---------------------------------------------------------------------------
-def chamfered_rect(w: float, d: float, c: float) -> list[tuple[float, float]]:
+def chamfered_rect(w: float, d: float, c: float):
     return [(c, 0), (w - c, 0), (w, c), (w, d - c),
             (w - c, d), (c, d), (0, d - c), (0, c)]
 
@@ -123,6 +142,12 @@ def cyl_y(r, h, cx, cy, cz, sections=48) -> trimesh.Trimesh:
     return m.apply_translation((cx, cy, cz))
 
 
+def cyl_x(r, h, cx, cy, cz, sections=48) -> trimesh.Trimesh:
+    m = trimesh.creation.cylinder(radius=r, height=h, sections=sections)
+    m.apply_transform(rotation_matrix(math.pi / 2, [0, 1, 0]))
+    return m.apply_translation((cx, cy, cz))
+
+
 def diff(*meshes) -> trimesh.Trimesh:
     return trimesh.boolean.difference(list(meshes), engine="manifold")
 
@@ -139,18 +164,20 @@ def rim_z(p: P, y: float) -> float:
     return p.HF + y * math.tan(p.theta)
 
 
-def knob_xs(p: P) -> list[float]:
-    span = (p.N - 1) * p.PITCH
+def knob_positions(p: P):
+    """8 knob centres in lid-local coordinates (row-major: 4 + 4)."""
+    span = (p.COLS - 1) * p.PITCH
     x0 = (p.W - span) / 2
-    return [x0 + i * p.PITCH for i in range(p.N)]
+    dy = (p.PITCH / 2) / math.cos(p.theta)
+    ys = [p.L / 2 - dy, p.L / 2 + dy]
+    return [(x0 + i * p.PITCH, y) for y in ys for i in range(p.COLS)]
 
 
 def boss_positions(p: P):
-    """(x, y) of the four lid screws / internal bosses."""
-    yf = p.T + p.BOSS / 2
-    yb = p.D - p.T - p.BOSS / 2
-    return [(p.W / 4, yf), (3 * p.W / 4, yf),
-            (p.W / 4, yb), (3 * p.W / 4, yb)]
+    """Four lid screws in the corners, away from the internal bays."""
+    x0, y0 = 10.0, 10.0
+    return [(x0, y0), (p.W - x0, y0),
+            (x0, p.D - y0), (p.W - x0, p.D - y0)]
 
 
 # ---------------------------------------------------------------------------
@@ -159,20 +186,18 @@ def boss_positions(p: P):
 def build_body(p: P) -> trimesh.Trimesh:
     outer = prism(chamfered_rect(p.W, p.D, p.CHAMFER), 0, p.HB + 5)
 
-    # keep the half-space below the sloped rim
     hs = trimesh.creation.box(extents=(4 * p.W, 4 * p.D, 4 * p.HB))
     hs.apply_translation((0, 0, -2 * p.HB))
     hs.apply_transform(rotation_matrix(p.theta, [1, 0, 0]))
     hs.apply_translation((0, 0, p.HF))
     body = inter(outer, hs)
 
-    # open the top: chamfered inner cavity, so the wall stays 2.4 mm at the corners
     c_in = p.CHAMFER - p.T * (2.0 - math.sqrt(2.0))
     inner = chamfered_rect(p.W - 2 * p.T, p.D - 2 * p.T, c_in)
     inner = [(x + p.T, y + p.T) for x, y in inner]
     body = diff(body, prism(inner, p.T, p.HB + 20))
 
-    # internal bosses against the front/back walls
+    # corner bosses for the lid screws
     bosses, holes = [], []
     for x, y in boss_positions(p):
         top = rim_z(p, y) - 1.5
@@ -182,9 +207,8 @@ def build_body(p: P) -> trimesh.Trimesh:
     body = diff(body, *holes)
 
     if p.layout == "esp32":
-        # DevKitC cradle: the board has no mounting holes, so it sits between
-        # three low walls (back side open for the USB) and can be held with a tie.
-        bx, by = p.USB_X, 56.0
+        # DevKitC cradle (no mounting holes on that board)
+        bx, by = 34.0, 56.0
         frame = union(
             box_at(2.0, 54.0, 1.4, bx - 15.3, by, p.T + 0.7),
             box_at(2.0, 54.0, 1.4, bx + 15.3, by, p.T + 0.7),
@@ -200,11 +224,10 @@ def build_body(p: P) -> trimesh.Trimesh:
                       box_at(26.0, 18.1, 2.2, pcf_x, pcf_y, p.T + 1.0))
         body = union(body, frame3)
     else:
-        # Arduino Mega 2560: 4 M3 standoffs.
-        mega_holes = [(12.54, 102.76), (60.80, 102.76),
-                      (60.80, 27.83),  (12.54, 21.48)]
-        stand = [cyl_z(3.5, 6.0, x, y, p.T + 3.0) for x, y in mega_holes]
-        body = union(body, *stand)
+        # Mega 2560: four M3 standoffs, USB edge 11 mm from the back wall
+        mega_holes = [(18.54, 98.76), (66.80, 98.76),
+                      (66.80, 23.83), (18.54, 17.48)]
+        body = union(body, *[cyl_z(3.5, 6.0, x, y, p.T + 3.0) for x, y in mega_holes])
         body = diff(body, *[cyl_z(1.4, 6.0, x, y, p.T + 3.0) for x, y in mega_holes])
 
     # MAX3232 / perfboard bay
@@ -212,31 +235,30 @@ def build_body(p: P) -> trimesh.Trimesh:
                   box_at(52.0, 38.1, 2.2, p.MAX_X, p.MAX_Y, p.T + 1.0))
     body = union(body, frame2)
 
-    # DE-9: D-shell cut-out + flange holes at +/-12.7 mm
+    # DE-9
     body = diff(body,
                 box_at(p.DB9_CUT_W, 8.0, p.DB9_CUT_H, p.DB9_X, p.D, p.DB9_Z),
                 cyl_y(1.6, 8.0, p.DB9_X - p.DB9_HOLE_DX, p.D, p.DB9_Z),
                 cyl_y(1.6, 8.0, p.DB9_X + p.DB9_HOLE_DX, p.D, p.DB9_Z))
 
-    # USB
+    # USB / USB + power jack
     body = diff(body, box_at(p.USB_W, 8.0, p.USB_H, p.USB_X, p.D, p.USB_Z))
 
     # vents on the back wall
-    for x in (86.0, 96.0, 106.0):
-        body = diff(body, box_at(3.0, 8.0, 18.0, x, p.D, 49.0))
+    for x in (70.0, 78.0, 86.0):
+        body = diff(body, box_at(3.0, 8.0, 18.0, x, p.D, 49.0 if p.layout == "esp32" else 55.0))
 
     return body
 
 
 # ---------------------------------------------------------------------------
-# Lid (assembly coordinates: exterior at z = LID_T, ribs below z = 0)
+# Lid
 # ---------------------------------------------------------------------------
 def build_lid(p: P) -> trimesh.Trimesh:
     lid = prism(chamfered_rect(p.W, p.L, p.CHAMFER), 0, p.LID_T)
 
-    for x in knob_xs(p):
-        lid = diff(lid, cyl_z(p.HOLE_D / 2, 9.0, x, p.L / 2, p.LID_T / 2))
-        lid = diff(lid, cyl_z(2.6, 9.0, x, p.L / 2 + p.LED_Y_OFFSET, p.LID_T / 2))
+    for x, y in knob_positions(p):
+        lid = diff(lid, cyl_z(p.HOLE_D / 2, 9.0, x, y, p.LID_T / 2))
 
     for xg, yg in boss_positions(p):
         cx, cy = xg, yg / math.cos(p.theta)
@@ -248,41 +270,79 @@ def build_lid(p: P) -> trimesh.Trimesh:
                    csk)
 
     ribs = []
-    xs = knob_xs(p)
-    for i in range(p.N - 1):
+    xs = sorted({x for x, _ in knob_positions(p)})
+    for i in range(len(xs) - 1):
         cx = (xs[i] + xs[i + 1]) / 2
         ribs.append(box_at(p.RIB_W, p.RIB_LEN, p.RIB_H, cx, p.L / 2, -p.RIB_H / 2))
+    ribs.append(box_at(p.RIB_LEN_X, p.RIB_W, p.RIB_H, p.W / 2, p.L / 2, -p.RIB_H / 2))
 
     return union(lid, *ribs)
 
 
 def lid_print_transform(p: P) -> np.ndarray:
-    """Assembly -> print: exterior face on the bed, ribs pointing up."""
     return translation_matrix((0, 0, p.LID_T)) @ rotation_matrix(math.pi, [1, 0, 0])
 
 
 # ---------------------------------------------------------------------------
-# Knob
+# Knob: PETG light guide + TPU cap
 # ---------------------------------------------------------------------------
-def d_hole_polygon(r: float = 3.2, flat_y: float = 2.6, n: int = 64):
-    """Circle with a chord at y = flat_y (clearance for a 6 mm D-shaft)."""
+def d_hole_polygon(r: float = 3.15, flat_y: float = 2.6, n: int = 64):
     a = math.asin(flat_y / r)
     return [(r * math.cos(t), r * math.sin(t)) for t in np.linspace(a, -a, n)]
 
 
-def build_knob(p: P) -> trimesh.Trimesh:
-    knob = trimesh.creation.cylinder(radius=p.KNOB_D / 2, height=p.KNOB_H, sections=96)
+def build_knob_petg(p: P) -> trimesh.Trimesh:
+    """Assembly coords: hub base at z = 0, top at z = KNOB_H.
+
+    The skirt starts 1.4 mm above the lid, so the LED wires can pass
+    underneath; the LED itself sits inside the annular cavity.
+    """
+    z_skirt = 1.4
+    body = cyl_z(p.KNOB_OD / 2, p.KNOB_H - z_skirt, 0, 0,
+                 (p.KNOB_H + z_skirt) / 2, sections=96)
+    hub = cyl_z(p.HUB_OD / 2, p.KNOB_H, 0, 0, p.KNOB_H / 2, sections=64)
+    knob = union(body, hub)
+
+    # annular cavity between hub and skirt, open at the bottom
+    cavity = diff(cyl_z(p.CAVITY_D / 2, p.KNOB_H - z_skirt, 0, 0,
+                        (p.KNOB_H + z_skirt) / 2),
+                  cyl_z(p.HUB_OD / 2 + 0.1, p.KNOB_H + 2, 0, 0, p.KNOB_H / 2))
+    knob = diff(knob, cavity)
+
+    # D-shaft bore
     knob = diff(knob, prism(d_hole_polygon(), -1.0, p.KNOB_H + 2.0))
-    knob = diff(knob, cyl_y(1.35, 12.0, 0.0, 8.0, p.KNOB_H / 2))
-    knob = diff(knob, box_at(2.6, 9.0, 0.9, 0.0, 9.0, p.KNOB_H - 0.25))
+
+    # M3 grub screw through the hub, accessible under the skirt
+    knob = diff(knob, cyl_y(1.25, p.KNOB_OD + 10.0, 0, 0, 3.0))
+
     return knob
 
 
+def build_knob_tpu(p: P) -> trimesh.Trimesh:
+    """Assembly coords: cap bottom at z = 10 (top of the PETG skirt)."""
+    z0 = 10.0
+    outer = trimesh.creation.cylinder(radius=p.TPU_OD / 2, height=p.TPU_H,
+                                      sections=24)          # 24-gon grip
+    outer.apply_translation((0, 0, z0 + p.TPU_H / 2))
+    recess = cyl_z(p.TPU_RECESS_D / 2, p.TPU_RECESS_H + 0.2,
+                   0, 0, z0 + p.TPU_RECESS_H / 2 - 0.1)
+    return diff(outer, recess)
+
+
+def knob_petg_print_transform(p: P) -> np.ndarray:
+    """Flip so the solid top plate is on the bed."""
+    return translation_matrix((0, 0, p.KNOB_H)) @ rotation_matrix(math.pi, [1, 0, 0])
+
+
+def knob_tpu_print_transform(p: P) -> np.ndarray:
+    """Flip so the cap top is on the bed and the recess opens upwards."""
+    return translation_matrix((0, 0, p.TPU_H + 10.0)) @ rotation_matrix(math.pi, [1, 0, 0])
+
+
 # ---------------------------------------------------------------------------
-# Fit-test coupon
+# Fit coupon
 # ---------------------------------------------------------------------------
 def build_fit_test(p: P) -> trimesh.Trimesh:
-    """40 x 30 x 5 coupon: one encoder hole, one M3 insert hole."""
     m = box_at(40.0, 30.0, 5.0, 20.0, 15.0, 2.5)
     m = diff(m, cyl_z(p.HOLE_D / 2, 7.0, 11.0, 15.0, 2.5),
              cyl_z(p.INSERT_D / 2, 7.0, 29.0, 15.0, 2.5))
@@ -290,7 +350,7 @@ def build_fit_test(p: P) -> trimesh.Trimesh:
 
 
 # ---------------------------------------------------------------------------
-# Assembly & renders
+# Split / dovetail
 # ---------------------------------------------------------------------------
 def cut_half(mesh, x0, x1, p: P) -> trimesh.Trimesh:
     box = box_at(x1 - x0, 4 * p.D, 4 * p.HB,
@@ -305,7 +365,6 @@ def dovetail(x0, x1, yc, w0, w1, z0, z1) -> trimesh.Trimesh:
 
 
 def body_halves(p: P, body):
-    """Cut the body at mid-width and add a vertical dovetail at the seam."""
     left = cut_half(body, -50, p.W / 2, p)
     right = cut_half(body, p.W / 2, p.W + 50, p)
 
@@ -316,22 +375,14 @@ def body_halves(p: P, body):
     right = diff(right, dovetail(p.W / 2 - 3.2, p.W / 2 + 10.4, 42.0,
                                  8.5, 11.5, p.T - 0.2, 24.2))
 
-    # cable pass-through at the bottom of the seam
     notch = box_at(14.0, 10.0, 12.0, p.W / 2, p.D * 0.78, p.T + 6.0)
     return diff(left, notch), diff(right, notch)
 
 
-def cyl_x(r, h, cx, cy, cz, sections=32):
-    m = trimesh.creation.cylinder(radius=r, height=h, sections=sections)
-    m.apply_transform(rotation_matrix(math.pi / 2, [0, 1, 0]))
-    return m.apply_translation((cx, cy, cz))
-
-
 def lid_halves(p: P, lid):
-    """Cut the lid at mid-width and add two hidden alignment pins."""
     left = cut_half(lid, -50, p.W / 2, p)
     right = cut_half(lid, p.W / 2, p.W + 50, p)
-    for yc in (10.0, 78.0):
+    for yc in (10.0, p.L - 10.0):
         pin = cyl_x(1.0, 10.0, p.W / 2, yc, 1.5)
         hole = cyl_x(1.2, 10.0, p.W / 2 + 2.0, yc, 1.5)
         left = union(left, pin)
@@ -339,6 +390,9 @@ def lid_halves(p: P, lid):
     return left, right
 
 
+# ---------------------------------------------------------------------------
+# Assembly / renders
+# ---------------------------------------------------------------------------
 def lid_assembly_matrix(p: P) -> np.ndarray:
     return translation_matrix((0, 0, p.HF)) @ rotation_matrix(p.theta, [1, 0, 0])
 
@@ -349,37 +403,53 @@ def lid_assembly(p: P, lid):
     return m
 
 
-def build_assembly(p: P, bodies, lids, knob, exploded=False):
+def build_assembly(p: P, body_l, body_r, lid_l, lid_r,
+                   petg, tpu, exploded=False):
     T = lid_assembly_matrix(p)
-    out = [(m, "#d8d2c2") for m in bodies]
+    out = [(body_l, "#d8d2c2"), (body_r, "#d8d2c2")]
 
-    for lid in lids:
-        lid_a = lid.copy()
-        lid_a.apply_transform(T)
+    for lid in (lid_l, lid_r):
+        m = lid.copy()
+        m.apply_transform(T)
         if exploded:
-            lid_a.apply_translation((0, 0, 75))
-        out.append((lid_a, "#c9c1ae"))
+            m.apply_translation((0, 0, 75))
+        out.append((m, "#c9c1ae"))
 
-    for i, x in enumerate(knob_xs(p)):
-        k = knob.copy()
-        local = translation_matrix((x, p.L / 2, p.LID_T + 0.4))
-        k.apply_transform(T @ local)
+    for i, (x, y) in enumerate(knob_positions(p)):
+        # translucent PETG body
+        k = petg.copy()
+        k.apply_transform(T @ translation_matrix((x, y, p.LID_T)))
         if exploded:
-            k.apply_translation((0, 0, 120))
-        out.append((k, "#4a5058"))
+            k.apply_translation((0, 0, 130))
+        out.append((k, "#dfe9ee"))
 
-        led = trimesh.creation.cylinder(radius=2.4, height=1.2, sections=32)
-        local = translation_matrix((x, p.L / 2 + p.LED_Y_OFFSET, p.LID_T + 0.6))
-        led.apply_transform(T @ local)
+        # glowing band (render only, stands for the light in the PETG skirt)
+        r, g, b = colorsys.hsv_to_rgb(i / 8.0, 0.85, 1.0)
+        band = diff(cyl_z(14.15, 4.0, x, y, p.LID_T + 8.0),
+                    cyl_z(13.95, 4.2, x, y, p.LID_T + 8.0))
+        band.apply_transform(T)
+        if exploded:
+            band.apply_translation((0, 0, 130))
+        out.append((band, "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))))
+
+        # TPU cap
+        c = tpu.copy()
+        c.apply_transform(T @ translation_matrix((x, y, p.LID_T)))
+        if exploded:
+            c.apply_translation((0, 0, 150))
+        out.append((c, "#2f3438"))
+
+        # WS2812B inside the knob, on the lid
+        led = cyl_z(2.6, 5.0, x, y + p.LED_OFFSET, p.LID_T + 2.5, sections=24)
+        led.apply_transform(T)
         if exploded:
             led.apply_translation((0, 0, 75))
-        r, g, b = colorsys.hsv_to_rgb(i / p.N, 0.85, 1.0)
         out.append((led, "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))))
+
     return out
 
 
 def render(meshes, path, yaw=-28.0, pitch=24.0, size=(1500, 900), ss=1.5):
-    """Orthographic software renderer with a z-buffer (PIL output)."""
     from PIL import Image, ImageColor
 
     a, b = math.radians(yaw), math.radians(pitch)
@@ -405,11 +475,6 @@ def render(meshes, path, yaw=-28.0, pitch=24.0, size=(1500, 900), ss=1.5):
     t = np.vstack(tris)
     n = np.vstack(norms)
     c = np.vstack(cols)
-
-    # no back-face culling: the z-buffer is authoritative (robust to
-    # meshes whose cap normals were flipped by a boolean operation)
-    keep = np.ones(len(n), dtype=bool)
-    t, n, c = t[keep], n[keep], c[keep]
 
     Wp, Hp = int(size[0] * ss), int(size[1] * ss)
     xy = t[:, :, :2]
@@ -460,6 +525,7 @@ def render(meshes, path, yaw=-28.0, pitch=24.0, size=(1500, 900), ss=1.5):
     out.resize(size, Image.LANCZOS).save(path)
 
 
+# ---------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stl-only", action="store_true")
@@ -477,12 +543,13 @@ def main():
     lid = build_lid(p)
     body_l, body_r = body_halves(p, body)
     lid_l, lid_r = lid_halves(p, lid)
-    knob = build_knob(p)
+    petg = build_knob_petg(p)
+    tpu = build_knob_tpu(p)
     fit = build_fit_test(p)
 
     parts = (("body_left", body_l), ("body_right", body_r),
              ("lid_left", lid_l), ("lid_right", lid_r),
-             ("knob", knob), ("fit", fit))
+             ("knob_petg", petg), ("knob_tpu", tpu), ("fit", fit))
     for name, m in parts:
         b = m.bounds
         print(f"{name:10s} watertight={m.is_watertight} "
@@ -493,18 +560,23 @@ def main():
     lid_lp.apply_transform(lid_print_transform(p))
     lid_rp = lid_r.copy()
     lid_rp.apply_transform(lid_print_transform(p))
+    petg_p = petg.copy()
+    petg_p.apply_transform(knob_petg_print_transform(p))
+    tpu_p = tpu.copy()
+    tpu_p.apply_transform(knob_tpu_print_transform(p))
 
     for name, m in (("body_left", body_l), ("body_right", body_r),
                     ("lid_left", lid_lp), ("lid_right", lid_rp),
-                    ("knob", knob), ("fit_test", fit)):
+                    ("knob_petg", petg_p), ("knob_tpu", tpu_p),
+                    ("fit_test", fit)):
         m.export(os.path.join(stl_dir, f"{name}.stl"))
 
     if not args.stl_only:
         renders = os.path.join(here, "renders" + suffix)
         os.makedirs(renders, exist_ok=True)
-        render(build_assembly(p, [body_l, body_r], [lid_l, lid_r], knob),
+        render(build_assembly(p, body_l, body_r, lid_l, lid_r, petg, tpu),
                os.path.join(renders, "assembled.png"), yaw=-24, pitch=40)
-        render(build_assembly(p, [body_l, body_r], [lid_l, lid_r], knob, exploded=True),
+        render(build_assembly(p, body_l, body_r, lid_l, lid_r, petg, tpu, True),
                os.path.join(renders, "exploded.png"), yaw=-26, pitch=38)
         render([(body_l, "#d8d2c2"), (body_r, "#d8d2c2"),
                 (lid_assembly(p, lid_l), "#c9c1ae"),

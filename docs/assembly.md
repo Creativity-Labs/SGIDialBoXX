@@ -28,7 +28,8 @@ Seguire [enclosure/README.md](../enclosure/README.md). Riassunto:
 | `body_right.stl` | 1 |
 | `lid_left.stl` | 1 |
 | `lid_right.stl` | 1 |
-| `knob.stl` | 8 |
+| `knob_petg.stl` | 8 |
+| `knob_tpu.stl` | 8 |
 
 > Per il **Mega 2560** usare la cartella `enclosure/stl_mega/`: corpo profondo 125 mm con
 > standoff M3, stesso lid a 8 manopole + 8 LED.
@@ -67,6 +68,8 @@ Schema di colore consigliato per il fascio:
 
 Note pratiche:
 
+- Disposizione fisica **2×4**: ENC1–ENC4 fila superiore, ENC5–ENC8 fila inferiore (o secondo
+  `DIAL_MAP`).
 - I pin **SW non vanno all'ESP32**: finiscono su P0…P7 del PCF8574.
 - Tenere il fascio **3V3/GND** comune e portarlo ai moduli con derivazioni corte.
 - Saldare un **100 nF** tra `+` e `GND` su ogni modulo (opzionale ma consigliato).
@@ -117,7 +120,8 @@ quando premuto. Il firmware configura i pin in ingresso scrivendo `0xFF` all'avv
 | LED_DATA | 330 Ω → DIN del primo LED |
 | catena | DOUT(i) → DIN(i+1) |
 
-- I LED vanno nei fori Ø5,2 del coperchio, **davanti** alle manopole.
+- I LED vanno **incollati sul lid sotto ogni manopola**, a 8,5 mm dal centro: restano dentro
+  la cavità del corpo PETG.
 - **ESP32**: tra GPIO12 e il primo DIN mettere un **74AHCT125** alimentato a 5 V
   (1A = GPIO12, 1Y → 330 Ω → DIN, 1OE = GND; i 3,3 V del GPIO non sono affidabili per un
   WS2812 a 5 V).
@@ -161,8 +165,8 @@ USB 5 V ──> DevKitC (5V) ──> 3V3 ──> encoder + MAX3232
 2. Unire le due metà del corpo: colla sulle facce di giunzione, infilare il tenone nella
    mortasa, allineare il bordo e lasciar asciugare. Il passaggio cavi al centro resta aperto.
 3. Montare gli 8 encoder sul coperchio: bushing dal lato esterno, dado dal lato interno, PCB
-   tra le nervature. Unire le due metà del lid con i due tenoni ciechi.
-4. Inserire gli 8 LED WS2812B nei fori del coperchio e saldare la catena 5V/GND/DIN→DOUT.
+   tra le nervature. Unire le due metà del lid con i due perni ciechi.
+4. Incollare gli 8 LED WS2812B sul lid sotto le manopole e saldare la catena 5V/GND/DIN→DOUT.
    Sull'ESP32 aggiungere il 74AHCT125 tra GPIO12 e il primo DIN.
 5. Fissare PCF8574 e perfboard MAX3232 nelle rispettive baie.
 6. Fissare il DE-9 dal lato interno del pannello posteriore.
@@ -172,7 +176,7 @@ USB 5 V ──> DevKitC (5V) ──> 3V3 ──> encoder + MAX3232
 8. Collegare i fasci encoder, i pulsanti e i LED secondo le tabelle.
 9. **Prima di chiudere**, eseguire i test T1–T2 (sotto).
 10. Appoggiare il coperchio sul bordo inclinato e avvitare le 4 viti M3 × 12.
-11. Infilare le 8 manopole e serrare i grani M3.
+11. Infilare gli 8 corpi PETG sull'albero D e serrare i grani M3; premere le calotte TPU.
 
 ---
 

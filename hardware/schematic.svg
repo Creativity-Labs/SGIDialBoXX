@@ -402,6 +402,7 @@
 <text x="1016" y="1417" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10.6" font-weight="normal" text-anchor="start" fill="#14202b">• MAX3232 3.3 V: uscita ±5.5 V, compatibile EIA-232/423 SGI.</text>
 <text x="1016" y="1438" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10.6" font-weight="normal" text-anchor="start" fill="#14202b">• Non usare un WROVER: GPIO16/17 sono PSRAM.</text>
 <text x="1016" y="1459" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10.6" font-weight="normal" text-anchor="start" fill="#14202b">• GPIO15 (ENC8_B): se basso all'avvio si perde solo il log di boot.</text>
+<text x="1016" y="1480" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10.6" font-weight="normal" text-anchor="start" fill="#14202b">• WS2812B sotto le manopole, dentro la cavità del corpo PETG.</text>
 <text x="34" y="1370" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="start" fill="#5b6b7a">LEGENDA</text>
 <line x1="34" y1="1388" x2="64" y2="1388" stroke="#7d8b99" stroke-width="1.1" stroke-linecap="round"/>
 <text x="72" y="1392" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#5b6b7a">etichetta di rete (connessione per nome)</text>

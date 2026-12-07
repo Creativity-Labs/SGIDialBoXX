@@ -24,18 +24,20 @@ Seguire [enclosure/README.md](../enclosure/README.md). Riassunto:
 
 | Parte | Qtà |
 |---|---|
-| `body_left.stl` | 1 |
-| `body_right.stl` | 1 |
-| `lid_left.stl` | 1 |
-| `lid_right.stl` | 1 |
+| `panel_upper.stl` | 1 |
+| `panel_lower.stl` | 1 |
+| `case_upper.stl` | 1 |
+| `case_lower.stl` | 1 |
+| `stand.stl` | 1 |
 | `knob_petg.stl` | 8 |
 | `knob_tpu.stl` | 8 |
+| `fit_test.stl` | 1 |
 
-> Per il **Mega 2560** usare la cartella `enclosure/stl_mega/`: corpo profondo 125 mm con
-> standoff M3, stesso lid a 8 manopole + 8 LED.
-| `fit_test.stl` | 1 (provino) |
+Lo stesso case (182 × 305 × 110 mm) va bene per ESP32 e Mega 2560. Pannelli e case sono divisi
+a metà altezza per stare su un piatto 220 mm. Gli STL sono in **coordinate di assieme**: in
+slicer ruotare i pezzi per appoggiare la faccia frontale (pannelli/manopole) o il fondo (case).
 
-Stampare **prima** il provino e verificare che il bushing M7 entri nel foro da 7,5 mm e
+Stampare **prima** il provino e verificare che il cannotto M7 × 0,5 entri nel foro da 7,5 mm e
 l'inserto M3 nel foro da 4,2 mm.
 
 ---
@@ -169,25 +171,20 @@ USB 5 V ──> DevKitC (5V) ──> 3V3 ──> encoder + MAX3232
 
 ## 5. Montaggio nel guscio
 
-1. Inserire i 4 inserti M3 nei boss (2 per metà del corpo).
-2. Unire le due metà del corpo: colla sulle facce di giunzione, infilare il tenone nella
-   mortasa, allineare il bordo e lasciar asciugare. Il passaggio cavi al centro resta aperto.
-3. Montare gli 8 encoder sul coperchio: bushing dal lato esterno, dado dal lato interno, PCB
-   tra le nervature. Unire le due metà del lid con i due perni ciechi.
-4. Incollare gli 8 LED WS2812B sul lid sotto le manopole e saldare la catena 5V/GND/DIN→DOUT.
-   Sull'ESP32 aggiungere il 74AHCT125 tra GPIO12 e il primo DIN.
-5. Fissare PCF8574 e perfboard MAX3232 nelle rispettive baie.
-6. Fissare il DE-9 dal lato interno del pannello posteriore.
-7. **ESP32**: appoggiare la DevKitC nella culla (USB verso il foro posteriore) e fissarla con
-   la fascetta. **Mega**: avvitare la scheda sui 4 standoff M3 del corpo `stl_mega` (USB e jack
-   verso l'apertura posteriore).
-8. Collegare i fasci encoder, i pulsanti e i LED secondo le tabelle.
-9. **Prima di chiudere**, eseguire i test T1–T2 (sotto).
-10. Appoggiare il coperchio sul bordo inclinato e avvitare le 4 viti M3 × 12.
-11. Infilare gli 8 corpi PETG sull'albero D lasciando **1,5 mm** tra bordo e lid; la svasatura
-    Ø8,6 deve accogliere il cannotto M7, il grano M3 va serrato a ~6,5 mm dal fondo (sul perno,
-    non sul cannotto). Premere le calotte TPU.
-12. **Prova click:** premere il perno nudo con un cacciavite (deve scattare), poi con la
+1. Inserire i 4 inserti M3 nei boss del frontale.
+2. Incollare `case_upper` e `case_lower` sul piano z = 186, allineando i bordi.
+3. Montare gli 8 encoder sui pannelli: cannotto M7 × 0,5 attraverso il pannello, dado dal lato
+   interno. Il perno resta verso l'esterno.
+4. Incollare gli 8 WS2812B negli incavi Ø5,8 davanti al pannello, a 8,5 mm dal centro; catena
+   5V/GND/DIN→DOUT; 470 µF sul 5 V. Sull'ESP32 aggiungere il 74AHCT125 tra GPIO12 e il primo DIN.
+5. Fissare ESP32/Mega, MAX3232 e PCF8574 sul fondo del case; DE-9 e USB sul retro.
+6. Collegare encoder, pulsanti e LED secondo le tabelle.
+7. **Prima di chiudere**, eseguire i test T1–T2 (sotto).
+8. Appoggiare i due pannelli sul frontale del case e avvitare le 4 viti M3 × 12.
+9. Infilare gli 8 corpi PETG sull'albero D lasciando **1,5 mm** dal pannello; la svasatura
+   Ø8,6 accoglie il cannotto, il grano M3 va a ~6,5 mm dal fondo (sul perno, non sul cannotto).
+   Premere gli anelli TPU sui corpi PETG.
+10. **Prova click:** premere il perno nudo con un cacciavite (deve scattare), poi con la
     manopola montata. Se non scatta, alzare la manopola di 0,5 mm e riserrare il grano.
 
 ---

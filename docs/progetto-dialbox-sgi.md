@@ -155,7 +155,7 @@ Serial1 dedicata al MAX3232.
   nessun bisogno di 16 interrupt.
 - I pulsanti sono letti da `PINA`, attivi bassi.
 - Il MAX3232 va alimentato a **5 V** (livelli TTL del Mega).
-- Il guscio dedicato è in `enclosure/stl_mega/` (corpo più profondo, 180 × 125 × 78,5 mm).
+- Il guscio verticale 182 × 305 × 110 mm è lo stesso per ESP32 e Mega (il Mega ci sta in profondità).
 - **PEC11R**: stesso foro lid da 7,5 mm, boccola M7 × 0,5 e dado in dotazione; manopola e quota
   di 1,5 mm invariate (vedi [pec11r.md](pec11r.md)).
 
@@ -409,30 +409,29 @@ stampato in casa).
 
 ## 10. Meccanica e guscio 3D
 
-Il guscio è un cuneo stampabile **senza supporti**, con pannello inclinato di 15° e manopole
-in **2 file da 4**. File e istruzioni: [enclosure/README.md](../enclosure/README.md).
+Il guscio riproduce la foto di riferimento: pannello **verticale 2 colonne × 4 righe**, manopole
+Ø50 con passo 104 mm tra le colonne e 56 mm tra le righe, area inferiore libera per l’elettronica.
+File e istruzioni: [enclosure/README.md](../enclosure/README.md).
 
 | Parte | Dimensioni (mm) | Note |
 |---|---|---|
-| body_left | 100 × 85 × 62,8 | metà sinistra, tenone a coda di rondine |
-| body_right | 90 × 85 × 62,8 | metà destra, mortasa |
-| lid_left | 95 × 88 × 7 (in stampa) | 4 fori encoder, 2 viti |
-| lid_right | 90 × 88 × 7 (in stampa) | 4 fori encoder, 2 viti |
-| knob_petg | Ø28 × 14 | ×8, PETG translucido, albero 6 mm D, grano M3 |
-| knob_tpu | Ø30 × 6,5 | ×8, TPU 95A, calotta morbida |
-| LED | 8× WS2812B | sotto ogni manopola, dentro la cavità PETG |
+| panel_upper | 182 × 119 × 4 | 4 encoder, 4 LED, 2 viti |
+| panel_lower | 182 × 186 × 4 | 4 encoder, 4 LED, 2 viti |
+| case_upper | 182 × 110 × 119 | guscio aperto sul frontale |
+| case_lower | 182 × 110 × 186 | DE-9, USB, prese d’aria |
+| stand | 182 × 150 × 8 | base con risalto di centraggio |
+| knob_petg | Ø44 + lente Ø30 × 15 | PETG translucido, light guide |
+| knob_tpu | Ø50 / 30 × 12 | TPU 95A, anello che si tocca |
 
-- Le due metà del corpo si uniscono con coda di rondine + colla; il coperchio si incastra
-  con due tenoni ciechi e si avvita al corpo.
-- Gli encoder si fissano **al coperchio**: bushing dal lato esterno, dado dal lato interno; il
-  PCB resta tra le nervature, che ne impediscono la rotazione.
-- La DevKitC non ha fori di montaggio: appoggia in una culla da 28,6 mm e si fissa con una
-  fascetta o nastro biadesivo spesso.
-- DE-9: taglio 17 × 9,8 mm con fori flangia a ±12,7 mm, montaggio dal lato interno.
-- Schermo del DE-9 collegato al GND **da un solo lato** (evitare loop).
+- Pannelli e case sono divisi a metà altezza (z = 186) per stare su un piatto 220 mm; si
+  incollano e i pannelli si avvitano al case con 4 viti M3.
+- Gli encoder si fissano **ai pannelli** (cannotto M7 × 0,5, dado interno); il perno resta
+  verso l’esterno. La manopola sta 1,5 mm davanti al pannello per il click.
+- Il LED WS2812B è incollato sull’incavo Ø5,8 del pannello, sotto la lente PETG; l’anello TPU
+  resta opaco e la luce esce dal centro.
+- ESP32 ultra-compatta o Mega 2560 sul fondo del case; DE-9 e USB sul retro.
 - Prima di stampare il guscio completo, stampare `fit_test.stl` e verificare le tolleranze.
-- **Versione Mega 2560**: `python3 enclosure/build_enclosure.py --board mega` genera un corpo
-  profondo 125 mm con 4 standoff M3; il lid è più profondo ma ha le stesse 8 manopole + 8 LED.
+- STL in coordinate di assieme: in slicer ruotare i pezzi per appoggiare la faccia giusta.
 
 ---
 

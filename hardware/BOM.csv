@@ -21,9 +21,14 @@ Qty,Ref,Valore / Parte,Note
 2,R5-R6,10 kohm (opzionali),pull-up di riserva per ENC6_A/ENC6_B
 2,R7-R8,10 kohm (opzionali),pull-up di riserva per BTN4/BTN5
 6,C7-C12,100 nF (opzionali),decoupling locale su ogni modulo encoder
-1,BOX,Guscio stampato in 3D,"stl/ (ESP32) o stl_mega/ (Mega), vedi enclosure/"
-8,KNOB-PETG,Corpo manopola PETG translucido,knob_petg.stl x8
-8,KNOB-TPU,Calotta manopola TPU 95A,knob_tpu.stl x8
+1,panel_upper,Pannello superiore,182 x 119 x 4 mm
+1,panel_lower,Pannello inferiore,182 x 186 x 4 mm
+1,case_upper,Case superiore,182 x 110 x 119 mm
+1,case_lower,Case inferiore,182 x 110 x 186 mm
+1,stand,Base,182 x 150 x 8 mm
+1,fit_test,Provino di tolleranza,foro encoder + inserto M3
+8,knob_petg,Corpo manopola PETG translucido,"Ø44 + lente Ø30, 100% infill"
+8,knob_tpu,Anello manopola TPU 95A,"Ø50 / Ø30 x 12 mm"
 1,FIL-PETG,PETG translucido 250 g,corpi manopola
 1,FIL-TPU,TPU 95A 100 g,calotte manopola
 8,M3-3,Grano M3 x 4-5 mm,serraggio corpi PETG

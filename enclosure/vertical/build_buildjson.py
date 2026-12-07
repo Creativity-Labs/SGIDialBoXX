@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Write buildbook/builds/dialbox-sgi/build.json for the vertical 2x4 design."""
+import json, sys
+
+W, H, D, SPLIT_Z = 182.0, 305.0, 110.0, 186.0
+COL_X = [40.0, 144.0]
+ROW_Z = [270.0, 214.0, 158.0, 102.0]
+KNOB_D = 50.0
+
+knob_inst = [[x, -1.5, z] for z in ROW_Z for x in COL_X]
+led_inst  = [{"p": [x, -0.6, z-8.5]} for z in ROW_Z for x in COL_X]
+enc_inst  = [{"p": [x, 4.0, z]} for z in ROW_Z for x in COL_X]
+screw_xy  = [(12, 12), (W-12, 12), (12, H-12), (W-12, H-12)]
+
+parts = [
+  {"id":"fit_test","name":"Provino di tolleranza","file":"stl/fit_test.stl","qty":1,
+   "color":"#cfc7b6","group":"fit","from":1,"position":[210,0,0],
+   "info":"40 × 30 × 5 mm · foro encoder Ø7,5 e sede inserto Ø4,2"},
+  {"id":"panel_upper","name":"Pannello superiore","file":"stl/panel_upper.stl","qty":1,
+   "color":"#dedede","group":"panel","from":2,"position":[0,0,0],
+   "info":"182 × 119 × 4 mm · 4 fori encoder, 4 LED, 2 viti"},
+  {"id":"panel_lower","name":"Pannello inferiore","file":"stl/panel_lower.stl","qty":1,
+   "color":"#d7d7d7","group":"panel","from":2,"position":[0,0,0],
+   "info":"182 × 186 × 4 mm · 4 fori encoder, 4 LED, 2 viti"},
+  {"id":"case_upper","name":"Case superiore","file":"stl/case_upper.stl","qty":1,
+   "color":"#cfcfcf","group":"case","from":2,"position":[0,0,0],
+   "info":"182 × 110 × 119 mm · guscio aperto sul frontale"},
+  {"id":"case_lower","name":"Case inferiore","file":"stl/case_lower.stl","qty":1,
+   "color":"#c8c8c8","group":"case","from":2,"position":[0,0,0],
+   "info":"182 × 110 × 186 mm · DE-9, USB, prese d'aria"},
+  {"id":"stand","name":"Base","file":"stl/stand.stl","qty":1,
+   "color":"#bdbdbd","group":"stand","from":2,"position":[0,0,0],
+   "info":"182 × 150 × 8 mm · base con risalto di centraggio"},
+  {"id":"knob_petg","name":"Corpo manopola PETG","file":"stl/knob_petg.stl","qty":8,
+   "color":"#dfeef5","group":"knob","from":9,"instances":knob_inst,
+   "info":"Ø44 + lente Ø30 · PETG translucido · grano M3"},
+  {"id":"knob_tpu","name":"Anello manopola TPU","file":"stl/knob_tpu.stl","qty":8,
+   "color":"#30343a","group":"knob","from":9,"instances":knob_inst,
+   "info":"Ø50 / Ø30 × 12 mm · TPU 95A · parte che si tocca"},
+]
+
+hardware = [
+  {"id":"insert","name":"Inserti termici M3","spec":"Ø4,2 × 5 mm","qty":4,
+   "group":"panel","from":3,"proxy":{"kind":"insert"},
+   "instances":[{"p":[x, 8, z]} for x, z in screw_xy]},
+  {"id":"encoder","name":"Encoder PEC11R","spec":"24 detent · push · M7 × 0,5","qty":8,
+   "group":"panel","from":4,"orient":"lid","proxy":{"kind":"encoder"},"instances":enc_inst},
+  {"id":"led","name":"LED WS2812B","spec":"5 mm · catena","qty":8,
+   "group":"panel","from":5,"orient":"lid","proxy":{"kind":"led"},"instances":led_inst},
+  {"id":"esp32","name":"ESP32-DevKitC","spec":"28 × 54 mm","qty":1,
+   "group":"case","from":6,"proxy":{"kind":"board","w":28,"l":54,"h":1.6,"color":"#1b5c8f","usb":True},
+   "instances":[{"p":[40,85,3]}]},
+  {"id":"max3232","name":"MAX3232 / perfboard","spec":"50 × 35 mm","qty":1,
+   "group":"case","from":6,"proxy":{"kind":"board","w":50,"l":35,"h":1.6,"color":"#2e7d4f"},
+   "instances":[{"p":[150,95,3]}]},
+  {"id":"pcf","name":"PCF8574","spec":"30 × 22 mm","qty":1,
+   "group":"case","from":6,"proxy":{"kind":"board","w":30,"l":22,"h":1.6,"color":"#7b4bb7"},
+   "instances":[{"p":[70,95,3]}]},
+  {"id":"de9","name":"DE-9 femmina","spec":"DCE · EIA-232","qty":1,
+   "group":"case","from":7,"proxy":{"kind":"de9"},
+   "instances":[{"p":[100,114,45],"axis":[0,1,0]}]},
+  {"id":"screw","name":"Viti M3 × 12","spec":"testa svasata","qty":4,
+   "group":"panel","from":8,"proxy":{"kind":"screw","r":1.5,"h":12,"head":3.3},
+   "instances":[{"p":[x, 2, z],"axis":[0,-1,0]} for x, z in screw_xy]},
+  {"id":"foot","name":"Piedini in gomma","spec":"Ø10 mm","qty":4,
+   "group":"stand","from":9,"proxy":{"kind":"foot"},
+   "instances":[{"p":[20,10,-9.5]},{"p":[W-20,10,-9.5]},
+                {"p":[20,100,-9.5]},{"p":[W-20,100,-9.5]}]},
+]
+
+steps = [
+  {"n":1,"title":"Provino di tolleranza","tag":"stampa",
+   "text":"Stampa fit_test.stl. Il foro encoder deve accettare il cannotto M7 × 0,5 e la sede M3 l'inserto termico.",
+   "tip":"Se il cannotto non entra, allarga a 7,6 mm; se l'inserto balla, riduci a 4,1 mm.",
+   "check":["Foro encoder Ø7,5 passante","Sede inserto Ø4,2"],
+   "camera":{"pos":[300,-300,120],"target":[210,0,15]}},
+  {"n":2,"title":"Stampa pannelli, case e base","tag":"stampa",
+   "text":"Stampa panel_upper, panel_lower, case_upper, case_lower e stand. Pannelli e case si dividono a metà altezza per stare su un piatto 220 mm.",
+   "tip":"Pannelli con la faccia frontale sul piatto, case con il fondo sul piatto: nessun supporto.",
+   "check":["4 pezzi principali + base","Nessun supporto"],
+   "camera":{"pos":[420,-430,330],"target":[91,0,160]}},
+  {"n":3,"title":"Inserti e giunzione case","tag":"meccanica",
+   "text":"Inserisci i 4 inserti M3 nei boss del frontale. Incolla case_upper e case_lower sul piano z=186, allineando i bordi.",
+   "tip":"Usa la base come dima per tenere allineati i due semigusci durante l'incollaggio.",
+   "check":["4 inserti a filo","Case unito senza scalini"],
+   "offsets":{"case":[0,35,0]},"camera":{"pos":[400,-360,300],"target":[91,0,150]}},
+  {"n":4,"title":"Encoder sui pannelli","tag":"meccanica",
+   "text":"8 encoder PEC11R: cannotto M7 × 0,5 attraverso il pannello, dado dal lato interno. Il perno resta verso l'esterno.",
+   "tip":"Stringi il dado a mano: il pannello è PETG, non serrare a morte.",
+   "check":["8 encoder allineati","Nessun gioco sul pannello"],
+   "offsets":{"panel":[0,-45,0]},"camera":{"pos":[330,-320,300],"target":[91,-5,190]}},
+  {"n":5,"title":"LED sotto le manopole","tag":"elettronica",
+   "text":"Incolla gli 8 WS2812B negli incavi Ø5,8 davanti al pannello, a 8,5 mm dal centro di ogni encoder; catena DOUT→DIN.",
+   "tip":"Il LED deve stare dentro la cavità del corpo PETG: luce sulla lente centrale, non sull'anello TPU.",
+   "check":["8 LED centrati","Catena continua 5V/GND/DIN"],
+   "offsets":{"panel":[0,-45,0]},"camera":{"pos":[260,-300,260],"target":[91,-5,190]}},
+  {"n":6,"title":"Elettronica nel case","tag":"elettronica",
+   "text":"Fissa ESP32, MAX3232 e PCF8574 sul fondo del case con distanziali o biadesivo spesso. Porta i fasci encoder e LED ai connettori.",
+   "tip":"Lascia 15 mm dietro il pannello per la piega dei fili e il movimento assiale dei perni.",
+   "check":["Schede stabili","Nessun filo pinzato"],
+   "camera":{"pos":[330,-330,140],"target":[91,70,40]}},
+  {"n":7,"title":"DE-9 e connettori","tag":"elettronica",
+   "text":"Fissa il DE-9 sul retro del case inferiore (taglio 25 × 19 mm, fori flangia a 25,4 mm). USB e prese d'aria sul retro.",
+   "tip":"Cavo DE-9 diritto: il box è DCE, il SGI è DTE.",
+   "check":["DE-9 avvitato","Cavo diritto verificato"],
+   "camera":{"pos":[280,350,160],"target":[100,114,45]}},
+  {"n":8,"title":"Chiusura pannelli","tag":"meccanica",
+   "text":"Appoggia panel_upper e panel_lower sul frontale del case e avvita le 4 viti M3 × 12 nelle svasature.",
+   "tip":"Prima di chiudere, prova il click del perno nudo con un cacciavite.",
+   "check":["4 viti a filo","Pannello a contatto su tutto il perimetro"],
+   "camera":{"pos":[320,-360,300],"target":[91,0,160]}},
+  {"n":9,"title":"Manopole e collaudo","tag":"finale",
+   "text":"Infila gli 8 corpi PETG sull'albero D lasciando 1,5 mm dal pannello, serra il grano M3 a 6,5 mm dal fondo e premi gli anelli TPU. Poi i piedini e il collaudo T1–T5.",
+   "tip":"Il grano deve mordere il perno, non il cannotto: altrimenti il click non arriva.",
+   "check":["Manopole con 1,5 mm di corsa","Click su tutti gli 8 pulsanti","LED che cambiano colore"],
+   "offsets":{"knob":[0,-70,0]},"camera":{"pos":[420,-430,330],"target":[91,0,160]}},
+]
+
+bom = [
+  {"section":"Parti stampate","items":[
+    {"qty":1,"name":"panel_upper.stl","note":"pannello superiore · PETG"},
+    {"qty":1,"name":"panel_lower.stl","note":"pannello inferiore · PETG"},
+    {"qty":1,"name":"case_upper.stl","note":"case superiore · PETG"},
+    {"qty":1,"name":"case_lower.stl","note":"case inferiore · PETG"},
+    {"qty":1,"name":"stand.stl","note":"base · PETG"},
+    {"qty":8,"name":"knob_petg.stl","note":"corpo + lente · PETG translucido 100%"},
+    {"qty":8,"name":"knob_tpu.stl","note":"anello · TPU 95A"},
+    {"qty":1,"name":"fit_test.stl","note":"provino, stampare per primo"},
+  ]},
+  {"section":"Minuteria","items":[
+    {"qty":8,"name":"Encoder PEC11R-4215F-S0024","note":"24 detent · push · 6 mm D · M7 × 0,5"},
+    {"qty":8,"name":"WS2812B 5 mm","note":"catena · 5 V"},
+    {"qty":4,"name":"Inserto M3 Ø4,2 × 5","note":"boss pannello"},
+    {"qty":4,"name":"Vite M3 × 12 svasata","note":"chiusura pannelli"},
+    {"qty":8,"name":"Grano M3 × 4–5","note":"corpi PETG"},
+    {"qty":4,"name":"Piedino gomma Ø10","note":"base"},
+    {"qty":1,"name":"Filo 24 AWG / basetta 2,0 mm","note":"pin PEC11R passo 2,0"},
+  ]},
+  {"section":"Elettronica","items":[
+    {"qty":1,"name":"ESP32-DevKitC (o Mega 2560)","note":"8 encoder + 8 pulsanti"},
+    {"qty":1,"name":"MAX3232 + passivi","note":"RS-232 9600 8N1"},
+    {"qty":1,"name":"PCF8574","note":"solo ESP32"},
+    {"qty":1,"name":"DE-9 femmina + cavo diritto","note":"DCE verso SGI"},
+    {"qty":24,"name":"10 kΩ","note":"pull-up A/B/SW2"},
+    {"qty":16,"name":"100 nF","note":"filtro A/B"},
+  ]},
+]
+
+build = {
+  "id":"dialbox-sgi",
+  "title":"Dial Box SGI",
+  "subtitle":"8 manopole · 2×4 verticale · 8 LED RGB · PEC11R / KY-040",
+  "rev":"rev B",
+  "source":"dialbox-sgi · enclosure/vertical · docs/assembly.md",
+  "blurb":"Emulatore del dial and button box Silicon Graphics: 8 encoder con pulsante, 8 WS2812B sotto le manopole, RS-232 9600 8N1. Layout 2×4 verticale come la foto di riferimento.",
+  "view":{"pos":[420,-430,330],"target":[91,0,160]},
+  "lid":{"position":[0,0,0],"rx":-90,"pivot":[91,0,150]},
+  "parts":parts,
+  "hardware":hardware,
+  "steps":steps,
+  "bom":bom,
+  "schematics":[
+    {"title":"Encoder PEC11R","src":"docs/schematic_pec11r.svg","note":"A/B/C + SW1/SW2, pull-up esterni"},
+    {"title":"Encoder KY-040","src":"docs/schematic.svg","note":"variante con moduli"},
+    {"title":"LED WS2812B","src":"docs/led_chain.svg","note":"catena 8 pixel"},
+  ],
+}
+
+out = sys.argv[1] if len(sys.argv) > 1 else "/tmp/buildbook/builds/dialbox-sgi/build.json"
+with open(out, "w", encoding="utf-8") as f:
+    json.dump(build, f, indent=2, ensure_ascii=False)
+print("wrote", out)

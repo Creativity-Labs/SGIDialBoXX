@@ -161,7 +161,7 @@ def schematic(variant="ky040"):
 
     s.append(net(mx - 34, my + 70, "SGI_TX", "end"))
     s.append(net(mx - 34, my + 140, "SGI_RX", "end"))
-    s.append(net(mx - 34, my + 210, "3V3", "end"))
+    s.append(net(mx - 34, my + 210, "GND", "end"))
 
     s.append(t(mx, 570, "Condensatori charge-pump (ceramici 100 nF):", 11.5, "bold", "start", RS))
     cx = mx + 40
@@ -182,7 +182,7 @@ def schematic(variant="ky040"):
         s.append(t(px + 12, y + 4, f"P{i}", 11, "bold"))
         s.append(net(px - 34, y, f"BTN{i+1}", "end"))
 
-    for i, (num, name) in enumerate((("1", "SDA"), ("2", "SCL"), ("3", "VDD"), ("4", "GND"))):
+    for i, (num, name) in enumerate((("15", "SDA"), ("14", "SCL"), ("16", "VDD"), ("8", "GND"))):
         y = py + 55 + i * 38
         s.append(line(px + pw, y, px + pw + 20, y, "#7b4bb7"))
         s.append(t(px + pw - 12, y + 4, name, 11, "bold", "end"))

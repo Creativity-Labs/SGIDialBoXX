@@ -225,7 +225,7 @@ Il nostro box è **DCE**, quindi un cavo **diritto** maschio-maschio funziona se
 | 8 | DCD (device → host) | DCD (output) | MAX3232 T2OUT via 1 k |
 | 9 | DTR (host → device) | — | non usato |
 
-CTS e DCD sono tenuti alti (T2IN = 3V3 → T2OUT = +5,5 V): il driver vede la periferica "pronta".
+CTS e DCD sono asseriti collegando T2IN a GND. Il trasmettitore inverte e genera una tensione positiva su T2OUT, da verificare al banco prima di collegare la workstation.
 RTS/DTR del host restano aperti: non servono al dial box.
 
 > **Cavo:** DE-9 maschio-maschio **diritto**. Un null-modem (che scambia 2/3) non funziona.
